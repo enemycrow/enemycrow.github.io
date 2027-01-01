@@ -133,7 +133,7 @@ export function mountReactions({ slug, buttons, getKey, onConfirmed = () => {}, 
         }
       } catch (error) {
         status('No pudimos confirmar la reacción. Intenta de nuevo.');
-        console.warn('Error al registrar reacción:', error);
+        console.warn('Error al registrar reacción:', error.message);
       } finally {
         busy = false;
         button.classList.remove('is-loading');
