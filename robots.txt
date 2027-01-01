@@ -2,6 +2,7 @@
 # Política por defecto: permitir todo el contenido público
 User-agent: *
 Allow: /
+Content-Signal: search=yes, ai-train=no
 
 # Directorios internos (no indexables)
 Disallow: /admin/

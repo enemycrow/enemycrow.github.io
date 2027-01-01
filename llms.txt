@@ -1,41 +1,40 @@
-# llms.txt para plumafarollama.com
-# Última actualización: 2026-01-22
+# La Pluma, el Faro y la Llama
 
+> Plataforma literaria en español con relatos, diarios creativos, obras y servicios de escritura. Reúne las voces de Lauren Cuervo, A.C. Elysia y Draco Sahir bajo un mismo universo narrativo.
+
+Última actualización: 2026-01-22
 Sitio: https://plumafarollama.com/
 Contacto: contacto@plumafarollama.com
 
-[Resumen]
-Plataforma literaria en español con relatos, diarios creativos, obras y servicios de escritura. Reúne las voces de Lauren Cuervo, A.C. Elysia y Draco Sahir bajo un mismo universo narrativo.
-
-[Temas principales]
+## Temas principales
 - Ficción oscura y tecnología (Lauren Cuervo)
 - Prosa lírica y contemplativa (A.C. Elysia)
 - Mitología y relatos simbólicos (Draco Sahir)
 
-[URLs prioritarias]
-- Inicio: https://plumafarollama.com/
-- Sobre nosotros: https://plumafarollama.com/about.html
-- Obras: https://plumafarollama.com/portfolio.html
-- Leer: https://plumafarollama.com/books.html
-- Diario: https://plumafarollama.com/blog.html
-- Servicios: https://plumafarollama.com/services.html
+## URLs prioritarias
+- [Inicio](https://plumafarollama.com/)
+- [Sobre nosotros](https://plumafarollama.com/about.html)
+- [Obras](https://plumafarollama.com/portfolio.html)
+- [Leer](https://plumafarollama.com/books.html)
+- [Diario](https://plumafarollama.com/blog.html)
+- [Servicios](https://plumafarollama.com/services.html)
 
-[Alcance]
+## Alcance
 Esta política se aplica a todo el contenido servido desde plumafarollama.com y sus subdominios, salvo que se especifique lo contrario dentro del propio recurso.
 
-[Permisos]
+## Permisos
 - Se permite el acceso de lectura para indexación básica y generación de extractos breves destinados a responder preguntas puntuales de usuarios.
 - Se permite el uso de extractos siempre que se proporcione atribución visible a "Pluma Faro Llama" y se incluya un enlace al recurso original.
 
-[Restricciones]
+## Restricciones
 - No se autoriza el uso del contenido para entrenar, refinar o mejorar modelos de lenguaje, ni otros modelos de aprendizaje automático, sin una licencia previa por escrito.
 - No se permite el almacenamiento persistente del contenido más allá de cachés temporales necesarios para la entrega inmediata de respuestas.
 - Se prohíbe redistribuir el contenido fuera del contexto de la interacción directa con el usuario final.
 - Se prohíbe el acceso a las API.
 
-[Requisitos de cumplimiento]
+## Requisitos de cumplimiento
 - Respete las limitaciones de tasa razonables y evite técnicas de scraping agresivas.
 - Si se solicita la eliminación de datos, atiéndala en un plazo no mayor a 30 días desde la notificación.
 
-[Solicitudes especiales]
+## Solicitudes especiales
 Para acuerdos de licencia, casos de uso no contemplados o consultas adicionales, comuníquese con contacto@plumafarollama.com.
