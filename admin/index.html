@@ -48,7 +48,24 @@
     .chapter-list li{padding:.6rem .9rem;border-radius:10px;cursor:pointer;border:1px solid rgba(0,0,0,.08);background:#fafafa;font-size:.9rem}
     .chapter-list li.active{background:#1d1d1d;color:#fff}
     .chapter-list li:hover:not(.active){background:#f0ece6}
+    .stats-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}
+    .stats-toolbar .admin-field{flex:1;min-width:140px;margin:0}
+    .stats-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.75rem;margin:1rem 0}
+    .stats-kpi{padding:1rem;border:1px solid rgba(0,0,0,.09);border-radius:14px;background:#faf8f5;min-width:0}
+    .stats-kpi strong{display:block;font-size:1.65rem;color:#1d1d1d;font-variant-numeric:tabular-nums}
+    .stats-kpi span{font-size:.85rem;color:#655c55;overflow-wrap:anywhere}
+    .stats-table-wrap{max-width:100%;overflow:auto;margin-top:.8rem}
+    .stats-table{width:100%;border-collapse:collapse;font-size:.88rem;text-align:left;min-width:650px}
+    .stats-table th,.stats-table td{padding:.75rem .5rem;border-bottom:1px solid #e6e1da}
+    .stats-table th:not(:first-child),.stats-table td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+    .stats-table th{background:#f6f4f1;white-space:nowrap}
+    .stats-table a{color:#574260;text-decoration:underline;font-weight:600}
+    .stats-meta{display:block;color:#6c6c6c;font-size:.78rem;margin-top:.3rem}
+    .stats-status{min-height:1.4em;color:#514942;margin:.5rem 0}
+    .stats-status[data-error=true]{color:#a51f1f}
+    .stats-table-wrap:focus-visible,.stats-toolbar button:focus-visible{outline:2px solid #574260;outline-offset:3px}
     @media(max-width:960px){.admin-layout{grid-template-columns:1fr}}
+    @media(max-width:540px){.admin-shell{padding:1.2rem .75rem}.stats-toolbar .admin-field{min-width:125px}.stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
 </head>
 <body>
@@ -71,7 +88,35 @@
     <button class="admin-tab" data-tab="libros">Libros</button>
     <button class="admin-tab" data-tab="obras">Obras</button>
     <button class="admin-tab" data-tab="productos">Productos</button>
+    <button class="admin-tab" data-tab="estadisticas">Estadísticas</button>
   </nav>
+  <section class="admin-panel" id="panel-estadisticas" aria-labelledby="stats-heading">
+    <div class="admin-card">
+      <h2 id="stats-heading">Reacciones de tus lectores</h2>
+      <p class="admin-field__help">Contadores acumulados del sitio publicado: una reacción retirada ya no cuenta. No son visitas, lectores únicos ni lecturas terminadas. Sin datos personales.</p>
+      <div class="stats-toolbar">
+        <div class="admin-field"><label for="stats-type">Contenido</label><select id="stats-type" class="admin-input"><option value="">Todo</option><option>Diario</option><option>Capítulo</option></select></div>
+        <div class="admin-field"><label for="stats-author">Autor</label><select id="stats-author" class="admin-input"><option value="">Todos</option></select></div>
+        <div class="admin-field"><label for="stats-work">Obra o categoría</label><select id="stats-work" class="admin-input"><option value="">Todas</option></select></div>
+        <div class="admin-field"><label for="stats-search">Buscar texto</label><input id="stats-search" class="admin-input" type="search" placeholder="Título de entrada o capítulo"></div>
+        <button id="stats-refresh" type="button" class="admin-button admin-button--primary">Actualizar</button>
+      </div>
+      <p class="stats-status" id="stats-status" role="status" aria-live="polite">Selecciona Estadísticas para consultar el sitio.</p>
+      <div id="stats-results" hidden>
+        <div id="stats-kpis" class="stats-kpis"></div>
+        <h3>Resumen por contenido y obra</h3>
+        <div class="stats-table-wrap" tabindex="0" role="region" aria-label="Resumen de reacciones por obra">
+          <table class="stats-table"><thead><tr><th scope="col">Obra</th><th scope="col">Me tocó</th><th scope="col">Trama</th><th scope="col">Personajes</th><th scope="col">Mundo</th><th scope="col">Lugares</th><th scope="col">Total</th></tr></thead><tbody id="stats-works-body"></tbody></table>
+        </div>
+        <h3>Detalle por texto</h3>
+        <p class="admin-field__help" id="stats-coverage"></p>
+        <div class="stats-table-wrap" tabindex="0" role="region" aria-label="Detalle de reacciones por texto">
+          <table class="stats-table"><thead><tr><th scope="col">Texto</th><th scope="col">Me tocó</th><th scope="col">Trama</th><th scope="col">Personajes</th><th scope="col">Mundo</th><th scope="col">Lugares</th><th scope="col">Total</th></tr></thead><tbody id="stats-rows-body"></tbody></table>
+        </div>
+      </div>
+      <p class="admin-field__help">El reporte semanal por correo se mantiene independiente. El panel consulta los totales actuales; no guarda un historial de clics.</p>
+    </div>
+  </section>
   <div class="admin-panel" id="panel-blog">
     <div class="admin-layout">
       <aside class="admin-column">
@@ -620,5 +665,6 @@ function switchTab(name){document.querySelectorAll('.admin-tab').forEach(t=>t.cl
 document.querySelectorAll('.admin-tab').forEach(t=>t.addEventListener('click',()=>switchTab(t.dataset.tab)));
 switchTab('blog');
 </script>
+<script src="reaction-stats-ui.js" defer></script>
 </body>
 </html>
