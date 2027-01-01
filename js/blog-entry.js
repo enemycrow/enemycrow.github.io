@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const isPrerendered = bodyEl?.dataset?.prerendered === 'true';
 
-  // El registro de votos no depende de postsData (puede estar desactualizado).
+  // El registro de votos no depende de la carga editorial.
   const reactionButtons = Array.from(document.querySelectorAll('.reaction[data-reaction]'));
   import('/js/reader-reactions.js?v=20270101').then(({ mountReactions }) => {
     mountReactions({ slug, buttons: reactionButtons, getKey: button => button.dataset.reaction });
@@ -41,15 +41,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   try {
     // ---- Cargar datos del post
-    let posts;
-    const cached = localStorage.getItem('postsData');
-    if (cached) {
-      posts = JSON.parse(cached);
-    } else {
-      const res = await fetch('/posts.json');
-      posts = await res.json();
-      try { localStorage.setItem('postsData', JSON.stringify(posts)); } catch(e) {}
-    }
+    // Revalidar en cada visita. Si no hay conexión, el service worker
+    // conserva la última copia pública; no consultar postsData obsoleto.
+    const res = await fetch('/posts.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`No se pudo cargar posts.json (${res.status})`);
+    const posts = await res.json();
+    if (!Array.isArray(posts)) throw new Error('posts.json no contiene una lista');
     const entry = posts.find(p => p.slug === slug);
     if (!entry) return;
 

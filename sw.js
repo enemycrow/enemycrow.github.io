@@ -1,4 +1,5 @@
-const CACHE_NAME = 'site-cache-v17'; // ⬅️ súbelo para forzar actualización
+const CACHE_PREFIX = 'site-cache-v';
+const CACHE_NAME = `${CACHE_PREFIX}18`;
 const urlsToCache = [
   '/',
   '/index.html',
@@ -11,9 +12,11 @@ const urlsToCache = [
   '/services.html',
   '/shop.html',
   '/blog.html',
+  '/books.html',
   '/blog-entry.html',
   '/posts.json',
   '/posts-index.json',
+  '/featured.json',
   '/css/styles.227c2ed157.css',
   '/css/styles.227c2ed157.css?v=20260122',
   '/js/main.1715605436.js',
@@ -117,122 +120,140 @@ async function readAllLogs(limit = 200) {
 }
 
 
+// Solo almacenamos recursos públicos del mismo origen. Los formularios/API,
+// peticiones con credenciales explícitas y documentos con datos en la URL
+// nunca se guardan en Cache Storage.
+function isPublicStatic(request, url) {
+  if (request.headers.has('Authorization') || request.headers.has('Range')) return false;
+  if (request.cache === 'no-store') return false;
+
+  const isDocument = request.destination === 'document' || request.mode === 'navigate';
+  const isStatic = /\.(?:html|css|m?js|json|webmanifest|xml|txt|svg|webp|avif|png|jpe?g|gif|ico|woff2?|ttf|otf)$/i.test(url.pathname);
+  const isDirectoryDocument = isDocument && url.pathname.endsWith('/');
+  if (!isStatic && !isDirectoryDocument) return false;
+
+  if (url.search && !isDocument) {
+    // Las variantes de versión de los assets son públicas, no cualquier
+    // consulta arbitraria que una página pudiera enviar.
+    const values = [...url.searchParams.entries()];
+    return values.length === 1 && values[0][0] === 'v' &&
+      /^[a-z0-9._-]{1,80}$/i.test(values[0][1]);
+  }
+
+  if (isDocument && url.search) {
+    // Las únicas consultas públicas admitidas son los enlaces de lectura
+    // y de galletas compartidas por slug. Nunca cachear parámetros de contacto.
+    const sharePage = ['/blog-entry.html', '/fortune_cookie/', '/fortune_cookie/index.html'].includes(url.pathname);
+    const values = [...url.searchParams.entries()];
+    return sharePage && values.length === 1 && values[0][0] === 'slug' &&
+      /^[a-z0-9_-]{1,150}$/i.test(values[0][1]);
+  }
+  return true;
+}
+
+function canStore(response) {
+  if (!response || response.status !== 200 || response.type !== 'basic') return false;
+  return !/(?:^|,)\s*(?:no-store|private)\b/i.test(response.headers.get('cache-control') || '');
+}
+
+async function storeResponse(cache, request, response) {
+  if (canStore(response)) {
+    await cache.put(request, response);
+  } else if (response && (response.status === 404 || response.status === 410 ||
+    /(?:^|,)\s*(?:no-store|private)\b/i.test(response.headers.get('cache-control') || ''))) {
+    // Si retiramos una publicación o la respuesta deja de ser pública, no
+    // queremos volver a mostrar una copia antigua en una futura visita offline.
+    await cache.delete(request);
+  }
+}
+
+async function precache(cache, paths) {
+  // Un recurso opcional ausente (p. ej. featured.json) no debe impedir
+  // instalar la revisión nueva ni bloquear el resto de la precarga.
+  await Promise.allSettled(paths.map(async path => {
+    const response = await fetch(path, { cache: 'no-cache' });
+    await storeResponse(cache, path, response);
+  }));
+}
+
 self.addEventListener('install', event => {
-  self.skipWaiting();
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(urlsToCache);
     try {
-      const response = await fetch('/posts.json', { cache: 'no-store' });
-      if (!response || !response.ok) {
-        return;
-      }
-      const posts = await response.json();
-      const blogPages = Array.isArray(posts)
-        ? posts
-            .map(post => (post && post.slug ? `/blog/${post.slug}.html` : null))
-            .filter(Boolean)
-        : [];
-      if (blogPages.length) {
-        await cache.addAll(blogPages);
+      const cache = await caches.open(CACHE_NAME);
+      await precache(cache, urlsToCache);
+      const response = await cache.match('/posts.json');
+      if (response) {
+        const posts = await response.json();
+        const blogPages = Array.isArray(posts)
+          ? posts.map(post => post && typeof post.slug === 'string' &&
+            /^[a-z0-9_-]+$/i.test(post.slug) ? `/blog/${post.slug}.html` : null).filter(Boolean)
+          : [];
+        if (blogPages.length) await precache(cache, blogPages);
       }
     } catch (error) {
-      console.warn('SW: No se pudieron precachear las páginas del blog', error);
-      writeLog('SW install precache error: ' + (error && error.message ? error.message : String(error)));
+      console.warn('SW: No se pudieron precachear todos los recursos', error);
     }
+    await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(key => /^site-cache-v\d+$/.test(key) && key !== CACHE_NAME)
+        .map(key => caches.delete(key)));
+    } catch (error) {
+      console.warn('SW: No se pudieron limpiar todas las revisiones antiguas', error);
+    }
+    await self.clients.claim();
+  })());
 });
 
+async function offlineResponse(request) {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  } catch (error) {
+    console.debug('SW: caché no disponible', error);
+  }
+  const isDocument = request.destination === 'document' || request.mode === 'navigate';
+  return new Response(isDocument ? 'Sin conexión. Vuelve a intentarlo cuando recuperes Internet.' : '', {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+  });
+}
+
 self.addEventListener('fetch', event => {
-  // No tocamos nada que no sea GET
-  if (event.request.method !== 'GET') return;
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || !['http:', 'https:'].includes(url.protocol)) return;
 
-  // ⬅️ Evita cachear/servir desde cache para la API
-  const url = new URL(event.request.url);
-  // Ignorar esquemas no soportados por Cache Storage (ej. chrome-extension:)
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return;
-  }
-  if (url.pathname.startsWith('/api/')) {
-    // API: siempre desde red y sin cache
-    writeLog('SW fetch API passthrough: ' + event.request.url);
-    event.respondWith(fetch(event.request));
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+    // Los totales de reacciones y demás API nunca se cachean, tampoco en
+    // la caché HTTP del navegador. Sin respuesta antigua si falla la red.
+    event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
   }
 
-  const dest = event.request.destination;
-  const isDocument = dest === 'document';
-  const isJSON     = url.pathname.endsWith('.json');
-  const isCSS      = dest === 'style'  || url.pathname.endsWith('.css');
-  const isJS       = dest === 'script' || url.pathname.endsWith('.js');
+  if (!isPublicStatic(request, url)) return;
 
-  // Estrategia network-first con fallback a cache (como ya hacías)
-  // Forzar network-first para la carpeta de la galleta de la fortuna
-  if (url.pathname.startsWith('/fortune_cookie/')) {
-    // Evitar servir desde cache una versión antigua de los assets de la galleta
-    writeLog('SW network-first for fortune_cookie: ' + event.request.url);
-    event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          // Actualizamos la cache con la versión más reciente
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
+  // Todas las publicaciones y assets de ruta fija (incluidas las imágenes)
+  // consultan red primero. no-cache fuerza revalidar también la caché HTTP
+  // del navegador, en vez de confiar en una fecha de expiración de un año.
+  // Un servidor que ofrezca ETag/Last-Modified puede responder con 304.
+  const network = fetch(request, { cache: 'no-cache' });
 
-  if (isDocument || isCSS || isJS || isJSON) {
-    event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request).then(cached => {
-          if (cached) return cached;
-          if (isDocument) return caches.match('/404.html');
-          return new Response('', { status: 503, statusText: 'Service Unavailable' });
-        }))
-    );
-  } else {
-    // Otros assets: cache-first con actualización
-    event.respondWith(
-      caches.match(event.request).then(cached => {
-        // Debug: registrar si devolvemos desde cache o fetch
-        if (cached) {
-          console.debug('SW: serving from cache', event.request.url);
-          writeLog('SW: serving from cache ' + event.request.url);
-        } else {
-          console.debug('SW: fetching from network', event.request.url);
-          writeLog('SW: fetching from network ' + event.request.url);
-        }
-        if (cached) return cached;
-        return fetch(event.request).then(response => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        });
-      })
-    );
-  }
+  // Clonar antes de devolver la respuesta y prolongar el evento hasta
+  // completar la escritura. Un fallo de almacenamiento no oculta la red.
+  event.waitUntil(network.then(response => {
+    const copy = response.clone();
+    return caches.open(CACHE_NAME).then(cache => storeResponse(cache, request, copy));
+  }).catch(() => {}));
+  event.respondWith(network.catch(() => offlineResponse(request)));
 });
 
 // Escucha mensajes desde páginas clientes para consultas de logs
