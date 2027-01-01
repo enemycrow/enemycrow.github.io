@@ -108,6 +108,7 @@ body {
   border: 0; border-radius: 0; background: transparent; box-shadow: none;
 }
 .fortune-image img { display: block; width: 100%; height: auto; max-height: 290px; object-fit: contain; border-radius: .4rem; }
+.fortune-image img[hidden] { display: none; }
 .fortune-image.is-fallback { min-height: 0; padding: .4rem; }
 .fortune-image.is-fallback::before { content: '✧'; display: block; color: #b89366; font-size: 1.7rem; margin-bottom: .4rem; }
 .fortune-image.is-fallback img { display: none; }

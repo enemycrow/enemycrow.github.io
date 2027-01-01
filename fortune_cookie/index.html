@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Lora:wght@400;500;600&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Lora:wght@400;500;600&display=swap"></noscript>
-  <link rel="stylesheet" href="fortune.css?v=5">
+  <link rel="stylesheet" href="fortune.css?v=6">
 </head>
 <body>
   <!-- Google Tag Manager (noscript) -->
@@ -48,7 +48,7 @@
           <span id="fortuneAvatarInitials" aria-hidden="true"></span>
         </div>
         <div class="fortune-image" id="fortuneImageWrapper">
-          <img id="fortuneImage" alt="Ilustración de la fortuna" loading="lazy">
+          <img id="fortuneImage" alt="" loading="lazy" hidden>
           <p class="fortune-stamp">Marsheeall, Sharkody & Co.</p>
         </div>
         <div class="fortune-tags" id="fortuneTags" aria-label="Etiquetas"></div>
@@ -71,7 +71,7 @@
     <span class="fortune-chip"></span>
   </template>
 
-  <script src="fortune.js?v=5" type="module"></script>
+  <script src="fortune.js?v=6" type="module"></script>
   <!-- Dev helper: limpiar service workers y caché únicamente en localhost. -->
   <script>
     (function () {
