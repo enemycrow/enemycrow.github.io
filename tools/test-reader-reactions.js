@@ -36,5 +36,42 @@ const { webcrypto } = require('node:crypto');
   assert.equal(calls.at(-1)[1].body.has('reader_token'), false);
   await assert.rejects(client.fetchTotals(async () => ({ ok: false, status: 503 }), chapter), /503/);
   await assert.rejects(client.sendReaction(async () => ({ ok: true, json: async () => ({ ok: true, totals }) }), chapter, 'mundo', true, token), /identidad/);
+  // Exercise the actual click handler: server confirmation gates the count,
+  // selected state, local badge event and reversal. Failure must not paint a vote.
+  function button(key) {
+    const attrs = new Map(), listeners = {}, count = { textContent: '' };
+    return {
+      key, count, listeners,
+      classList: { add() {}, remove() {}, toggle() {} },
+      getAttribute: k => attrs.get(k) ?? null, setAttribute: (k,v) => attrs.set(k,v),
+      hasAttribute: k => attrs.has(k), removeAttribute: k => attrs.delete(k),
+      querySelector: selector => selector === '.reaction-count' ? count : null,
+      addEventListener: (name, fn) => { listeners[name] = fn; }
+    };
+  }
+  const buttons = ['toco','mundo'].map(button);
+  let confirmed = [], messages = [], failing = false;
+  const uiFetch = async (url, options) => {
+    if (options.method === 'POST' && failing) return { ok: false, status: 503 };
+    return fake(url, options);
+  };
+  client.mountReactions({ slug: chapter, buttons, getKey: b => b.key,
+    onConfirmed: event => confirmed.push(event), notice: message => messages.push(message),
+    context: { fetch: uiFetch, localStorage: storage, crypto: webcrypto } });
+  await buttons[0].listeners.click();
+  assert.equal(buttons[0].count.textContent, '1');
+  assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(client.readVotes(storage, chapter), { toco: 'reader' });
+  assert.deepEqual(confirmed, [{ key: 'toco', add: true }]);
+  failing = true;
+  await buttons[1].listeners.click();
+  assert.equal(buttons[1].count.textContent, '0');
+  assert.equal(buttons[1].getAttribute('aria-pressed'), 'false');
+  assert.match(messages.at(-1), /No pudimos confirmar/);
+  failing = false;
+  await buttons[0].listeners.click();
+  assert.equal(buttons[0].count.textContent, '0');
+  assert.equal(buttons[0].getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(client.readVotes(storage, chapter), {});
   console.log('Reacciones: claves, persistencia, carga, alta, retirada, compatibilidad y errores OK.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
