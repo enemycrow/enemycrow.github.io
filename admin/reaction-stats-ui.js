@@ -10,6 +10,7 @@
   const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   let snapshot = null;
   let loading = false;
+  const formatTime = date => new Intl.DateTimeFormat('es-CL', { dateStyle:'medium', timeStyle:'short', timeZone:'America/Santiago' }).format(new Date(date));
 
   function showStatus(text, error = false) {
     $('stats-status').textContent = text;
@@ -96,14 +97,22 @@
     showStatus('Consultando el catálogo y las reacciones confirmadas…');
     try {
       const data = await api('/reaction-stats', { cache: 'no-store' });
-      if (!data || data.ok !== true || !Array.isArray(data.entries)) throw new Error(data?.error || 'No se pudieron confirmar los datos.');
+      if (!data || data.ok !== true || !Array.isArray(data.entries)) {
+        const retry = data?.retryAt ? ' Próxima consulta a partir del ' + formatTime(data.retryAt) + ' (Chile).' : '';
+        throw new Error((data?.error || 'No se pudieron confirmar los datos.') + retry);
+      }
       if (!data.entries.every(e => e && typeof e.title === 'string' && typeof e.work === 'string' && typeof e.author === 'string' && keys.every(k => Number.isSafeInteger(e.totals?.[k]) && e.totals[k] >= 0))) throw new Error('Respuesta inválida.');
       snapshot = data;
       choices('stats-author', data.entries.map(e => e.author), 'Todos');
       choices('stats-work', data.entries.map(e => e.work), 'Todas');
       render();
-      const checked = new Intl.DateTimeFormat('es-CL', { dateStyle:'medium', timeStyle:'short', timeZone:'America/Santiago' }).format(new Date(data.asOf));
-      showStatus('Datos confirmados: ' + checked + ' (Chile). Se actualizan como máximo una vez por minuto.');
+      const checked = formatTime(data.asOf);
+      if (data.stale) {
+        const reason = data.rateLimited ? 'El sitio alcanzó su límite temporal de consultas.' : 'El sitio no respondió correctamente.';
+        showStatus(reason + ' Se mantiene la última consulta válida: ' + checked + '. Próxima consulta a partir del ' + formatTime(data.retryAt) + ' (Chile).', true);
+      } else {
+        showStatus('Datos confirmados: ' + checked + ' (Chile). Próxima consulta de red a partir del ' + formatTime(data.nextRefreshAt) + '. El botón usa la última consulta durante seis minutos.');
+      }
     } catch (error) {
       showStatus('No fue posible actualizar las estadísticas. ' + (snapshot ? 'Se mantiene la última consulta válida. ' : '') + (error.message || ''), true);
     } finally {

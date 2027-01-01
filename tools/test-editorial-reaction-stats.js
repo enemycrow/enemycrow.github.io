@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const { loadSnapshot, normalizeTotals, KEYS, createSnapshotReader } = require('../admin/reaction-stats');
+const { loadSnapshot, normalizeTotals, KEYS, createSnapshotReader, REFRESH_MS } = require('../admin/reaction-stats');
 const fixtureToken = 'test-only-not-a-real-token';
 const empty = () => Object.fromEntries(KEYS.map(k => [k, 0]));
 const posts = Array.from({ length: 21 }, (_, i) => ({
@@ -54,6 +54,58 @@ if (process.argv.includes('--serve')) {
     const [one, two] = await Promise.all([read(), read()]);
     assert.equal(one, two);
     assert.equal(await read(), one);
+    // Reproduce the real catalog size and the original four refreshes / five
+    // minutes finding using an injected clock. No waits or production API.
+    let now = Date.parse('2027-01-01T23:00:00Z');
+    let batchRequests = 0;
+    let limited = false;
+    const largePosts = Array.from({ length: 140 }, (_, i) => ({
+      slug: 'large-' + i, fecha: '2020-01-01', titulo: 'Entrada ' + i, autor: 'Lauren Cuervo'
+    }));
+    const largeFetcher = async (url, opts) => {
+      if (url.endsWith('/posts-index.json')) return Response.json(largePosts);
+      if (url.includes('/api/reactions?')) {
+        batchRequests++;
+        if (limited) return Response.json({ok:false,code:'RATE_LIMIT'}, { status:429, headers:{'Retry-After':'600'} });
+      }
+      return makeFixture()(url, opts);
+    };
+    const readLarge = createSnapshotReader(largeFetcher, () => now);
+    const first = await readLarge();
+    assert.equal(first.entries.length, 141);
+    assert.equal(batchRequests, 8);
+    for (let minute = 1; minute <= 5; minute++) {
+      now += 60_000;
+      assert.equal(await readLarge(), first);
+      assert.equal(batchRequests, 8);
+    }
+    now += 60_000;
+    const second = await readLarge();
+    assert.equal(batchRequests, 16);
+    assert.notEqual(second, first);
+    now += REFRESH_MS;
+    limited = true;
+    const old = await readLarge();
+    assert.equal(batchRequests, 17);
+    assert.equal(old.stale, true);
+    assert.equal(old.rateLimited, true);
+    assert.equal(old.asOf, second.asOf);
+    assert.deepEqual(old.entries, second.entries);
+    assert.equal(Date.parse(old.retryAt), now + 600_000);
+    now += REFRESH_MS + 1;
+    assert.equal((await readLarge()).stale, true);
+    assert.equal(batchRequests, 17);
+    now += 600_000 - REFRESH_MS;
+    limited = false;
+    assert.equal((await readLarge()).stale, undefined);
+    assert.equal(batchRequests, 25);
+    limited = true;
+    const noCache = createSnapshotReader(largeFetcher, () => now);
+    await assert.rejects(noCache(), err => err.code === 'RATE_LIMIT' && Date.parse(err.retryAt) === now + 600_000);
+    assert.equal(batchRequests, 26);
+    await assert.rejects(noCache(), err => err.code === 'RATE_LIMIT');
+    assert.equal(batchRequests, 26);
+    console.log('PASS 141-entry snapshot: 8 calls per six minutes; 429 retains confirmed data and honors Retry-After, including cold start.');
     console.log('PASS catalog, 20-item batches, public chapter slug, real totals, incomplete/error states and cache.');
   }
   async function nodeRoute() {
@@ -120,6 +172,14 @@ if (process.argv.includes('--serve')) {
         await page.route('**/reaction-stats', route => route.fulfill({status:502,contentType:'application/json',body:JSON.stringify({ok:false,error:'fixture offline'})}));
         await page.locator('#stats-refresh').click();
         await page.locator('#stats-status[data-error="true"]').waitFor();
+        assert.match(await page.locator('#stats-status').innerText(), /última consulta válida/);
+        assert.match(await page.locator('#stats-kpis .stats-kpi').first().innerText(), /5\s*Reacciones activas/);
+        const last = await (await fetch(origin + '/reaction-stats', { headers: { 'x-admin-token': fixtureToken } })).json();
+        await page.unroute('**/reaction-stats');
+        await page.route('**/reaction-stats', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ ...last, stale:true, rateLimited:true, retryAt:new Date(Date.now()+600000).toISOString() })}));
+        await page.locator('#stats-refresh').click();
+        await page.locator('#stats-status[data-error="true"]').waitFor();
+        assert.match(await page.locator('#stats-status').innerText(), /límite temporal de consultas/);
         assert.match(await page.locator('#stats-status').innerText(), /última consulta válida/);
         assert.match(await page.locator('#stats-kpis .stats-kpi').first().innerText(), /5\s*Reacciones activas/);
         // Tables scroll internally; the page never requires horizontal scrolling.

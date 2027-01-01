@@ -294,7 +294,15 @@ app.get('/reaction-stats', requireAuth, async (_req, res) => {
     res.json(await readReactionSnapshot());
   } catch (error) {
     console.warn('[admin] Estadísticas de reacciones:', error.message);
-    res.status(502).json({ ok: false, error: 'No se pudieron comprobar las estadísticas del sitio publicado. Intenta más tarde.' });
+    const rateLimited = error.code === 'RATE_LIMIT';
+    if (error.retryAt) {
+      res.set('Retry-After', String(Math.max(1, Math.ceil((Date.parse(error.retryAt) - Date.now()) / 1000))));
+    }
+    res.status(rateLimited ? 429 : 502).json({
+      ok: false,
+      error: rateLimited ? 'El sitio alcanzó temporalmente su límite de consultas.' : 'No se pudieron comprobar las estadísticas del sitio publicado.',
+      retryAt: error.retryAt || null
+    });
   }
 });
 
