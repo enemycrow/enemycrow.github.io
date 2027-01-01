@@ -14,11 +14,22 @@ php -r '$pdo=new PDO("mysql:host=127.0.0.1;port=3307;dbname=reactions_test","roo
 php -S 127.0.0.1:8123 -t "$tmp" > "$tmp/php.log" 2>&1 &
 server_pid=$!
 python - <<'PY'
-import json, time, urllib.request, urllib.parse
+import json, time, urllib.request, urllib.parse, urllib.error
 base = 'http://127.0.0.1:8123/api/'
 def get(slug):
     with urllib.request.urlopen(base+'reactions.php?'+urllib.parse.urlencode({'slug':slug}), timeout=5) as r:
         return json.load(r)
+def batch(slugs):
+    with urllib.request.urlopen(base+'reactions.php?'+urllib.parse.urlencode({'slugs':slugs}), timeout=5) as r:
+        assert r.headers['Cache-Control'] == 'no-store'
+        return json.load(r)
+def reject(slugs):
+    try:
+        batch(slugs)
+    except urllib.error.HTTPError as e:
+        assert e.code == 400
+    else:
+        raise AssertionError('invalid batch accepted')
 def vote(slug, action, token=None):
     form = {'slug':slug, 'action':action, 'reaction':'toco'}
     if token: form['reader_token'] = token
@@ -44,6 +55,15 @@ assert r['changed'] is False and r['totals']['toco']==2
 assert vote('fixture-blog','add',b)['totals']['toco']==3
 assert vote(chapter,'add',a)['totals']['toco']==1
 assert get('fixture-blog')['totals']['toco']==3
+items = batch('fixture-blog,'+chapter+',absent-public-page')['items']
+assert [i['slug'] for i in items] == ['fixture-blog',chapter,'absent-public-page']
+assert [i['totals']['toco'] for i in items] == [3,1,0]
+assert all(set(i) == {'slug','totals'} and set(i['totals']) == {'toco','sumergirme','personajes','mundo','lugares'} for i in items)
+assert len(batch('fixture-blog,fixture-blog')['items']) == 1
+reject('')
+reject(','.join('post-'+str(i) for i in range(21)))
+reject("foo');DROP TABLE reactions_totals;--")
+print('PHP batch: contadores públicos, ceros confirmados, límite y validación OK.')
 assert vote('fixture-blog','remove',b)['totals']['toco']==2
 assert vote('fixture-blog','remove',b)['changed'] is False
 assert vote('fixture-blog','remove',a)['totals']['toco']==1
