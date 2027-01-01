@@ -233,26 +233,14 @@ activarLatidoDeSylvora();
     }
 
     function setupFooterNewsletterForm() {
-        const footerNewsletterForms = document.querySelectorAll('.footer .newsletter-form');
-
-        if (!footerNewsletterForms.length) {
-            return;
-        }
-
-        footerNewsletterForms.forEach(form => {
-            form.addEventListener('submit', async function (e) {
-                e.preventDefault();
-
-                const emailInput = this.querySelector('input[type="email"]');
-                const email = emailInput && emailInput.value.trim();
-
-                if (!email) {
-                    return;
-                }
-
-                // Redirigir al formulario completo de newsletter en la página de contacto
-                window.location.href = '/contact.html#newsletter-section';
-            });
+        // Older cached pages might still contain an email form. Offer the
+        // same link as current pages; collect data only in the protected form.
+        document.querySelectorAll('.footer .newsletter-form').forEach(form => {
+            const link = document.createElement('a');
+            link.href = '/contact.html#newsletter-section';
+            link.className = 'btn btn-lauren';
+            link.textContent = 'Suscribirme';
+            form.replaceWith(link);
         });
     }
 
