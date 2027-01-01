@@ -1,0 +1,37 @@
+name: Verify editorial cache
+
+on:
+  pull_request:
+    paths:
+      - 'sw.js'
+      - 'js/blog-entry.js'
+      - 'js/blog.js'
+      - 'tools/test-editorial-cache.js'
+      - '.github/workflows/editorial-cache-verify.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sw.js'
+      - 'js/blog-entry.js'
+      - 'js/blog.js'
+      - 'tools/test-editorial-cache.js'
+      - '.github/workflows/editorial-cache-verify.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cache-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate scripts
+        run: |
+          node --check sw.js
+          node --check js/blog-entry.js
+          node --check js/blog.js
+      - name: Test service worker and Diario
+        run: node tools/test-editorial-cache.js
