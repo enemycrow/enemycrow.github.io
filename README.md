@@ -130,7 +130,7 @@ Notas:
 - Para pruebas locales asegúrate de recargar con la caché deshabilitada (DevTools > Network > Disable cache) o borrar `featured.json` si quieres volver al comportamiento automático.
 - El número de huecos mostrados también puede ajustarse desde el HTML con `data-featured-count="N"` en el contenedor `#featured-posts-container`.
 
-Además, el contenido se guarda en `localStorage` bajo la clave `postsData` para acelerar visitas posteriores.
+Los datos públicos del Diario se revalidan en cada visita. Si no hay conexión, el service worker puede devolver la última copia disponible; ya no se utiliza `localStorage.postsData` como fuente de contenido.
 
 Si colocas `"destacado": true` en una entrada, aparecerá en la sección de entradas destacadas al inicio de `blog.html`.
 
@@ -195,8 +195,10 @@ const { publicar, mantener } = pending.reduce(
 
 if (publicar.length > 0) {
   const actualizados = [...live, ...publicar].sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
-  writeFileSync(livePath, JSON.stringify(actualizados, null, 2) + "\n");
-  writeFileSync(pendingPath, JSON.stringify(mantener, null, 2) + "\n");
+  writeFileSync(livePath, JSON.stringify(actualizados, null, 2) + "
+");
+  writeFileSync(pendingPath, JSON.stringify(mantener, null, 2) + "
+");
   console.log(`Publicados ${publicar.length} posts programados hasta ${today}.`);
 } else {
   console.log("No hay posts programados para publicar hoy.");
@@ -235,7 +237,7 @@ git push origin main
 #### Comportamiento del frontend
 
 - **blog.html** filtra los datos por `fecha` y únicamente muestra las entradas cuya fecha es menor o igual a la fecha actual. Las entradas futuras permanecen ocultas incluso si llegaron a `posts.json` por error.
-- **blog-entry.html** consume primero los datos de `localStorage.postsData`, que provienen del listado ya filtrado; si se accede directamente, realiza una lectura de respaldo de `posts.json`, por lo que es fundamental que solo contenga entradas publicadas. Cuando no encuentra un `slug` (por ejemplo, porque la entrada sigue en `posts-pendientes.json`), la página queda vacía y el visitante no ve contenido.
+- **blog-entry.html** revalida `posts.json` en cada visita y conserva el filtro de fecha. Es fundamental que ese archivo solo contenga entradas publicadas. Si no encuentra el `slug`, no muestra una entrada dinámica.
 
 ### Endpoint de detalle de posts
 
@@ -358,7 +360,11 @@ tu proyecto para que esta funcionalidad esté disponible.
 
 ## Cache del sitio con Service Worker
 
-El sitio ahora registra un *service worker* (`sw.js`) que precarga las páginas principales, hojas de estilo y scripts para ofrecer una experiencia más rápida y con soporte básico sin conexión. Este service worker se registra desde `js/main.js`.
+El sitio registra un *service worker* (`sw.js`) desde el script principal, con `updateViaCache: 'none'`. Precarga páginas y recursos públicos para permitir lectura sin conexión cuando existe una copia. En línea, las páginas, JSON, CSS, JS e imágenes propias usan red primero con `cache: 'no-cache'`, incluso cuando conservan el mismo nombre; los recursos retirados y las respuestas privadas/no-store no se guardan. Las API usan red exclusivamente. Solo se eliminan las revisiones anteriores del caché propio.
+
+La revalidación evita congelar archivos en el navegador, pero no sustituye la invalidación del CDN: si Hostinger todavía entrega una versión anterior tras desplegar, verifica la URL del recurso en producción y su caché hCDN. No hace falta incrementar manualmente la versión del service worker al actualizar el contenido.
+
+Prueba de regresión: `node tools/test-editorial-cache.js`.
 
 
 ## Banners en los modales
