@@ -113,6 +113,9 @@ async function main() {
     await page.locator('#email').fill('fixture@example.invalid');
     await page.locator('#subject').fill('Prueba aislada');
     await page.locator('#message').fill('Mensaje ficticio, nunca enviado.');
+    assert.equal(await page.locator('#privacy').evaluate(input => input.validity.valueMissing), true);
+    await page.locator('#contactForm button[type="submit"]').click();
+    assert.equal(f.posts.length, 0);
     await page.locator('#privacy').check();
     await page.evaluate(() => { window.fixtureCaptchaFail = true; });
     await page.locator('#contactForm button[type="submit"]').click();
@@ -146,6 +149,9 @@ async function main() {
 
     await page.locator('#nl-name').fill('Suscriptor de prueba');
     await page.locator('#nl-email').fill('newsletter@example.invalid');
+    assert.equal(await page.locator('#nl-privacy').evaluate(input => input.validity.valueMissing), true);
+    await page.locator('#newsletterForm button[type="submit"]').click();
+    assert.equal(f.posts.length, 2);
     await page.locator('#nl-privacy').check();
     await page.locator('#newsletterForm button[type="submit"]').click();
     await page.waitForFunction(() => document.getElementById('newsletterFormStatus').textContent.includes('Gracias por suscribirte'));
