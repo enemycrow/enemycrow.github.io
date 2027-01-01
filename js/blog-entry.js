@@ -27,39 +27,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const isPrerendered = bodyEl?.dataset?.prerendered === 'true';
 
-  // utilidades
-  const reactionKeys = ['toco','sumergirme','personajes','mundo','lugares'];
-  const votedKey = `voted_${slug}`;
-
-  async function fetchTotals(slug) {
-    try {
-      const res = await fetch(`/api/reactions?slug=${encodeURIComponent(slug)}`, {
-        cache: 'no-store',
-        credentials: 'same-origin'   // 👈 agregado
-      });
-      const json = await res.json();
-      if (!json.ok) throw new Error('API error');
-      return json.totals || { toco:0, sumergirme:0, personajes:0, mundo:0, lugares:0 };
-    } catch (e) {
-      return { toco:0, sumergirme:0, personajes:0, mundo:0, lugares:0 };
-    }
-  }
-
-  async function sendReaction(slug, reaction, add) {
-    const fd = new FormData();
-    fd.append('slug', slug);
-    fd.append('reaction', reaction);
-    fd.append('action', add ? 'add' : 'remove');
-    const res = await fetch('/api/react', {
-      method: 'POST',
-      body: fd,
-      credentials: 'same-origin',
-      cache: 'no-store'
-    });
-    const json = await res.json();
-    if (!json.ok) throw new Error('API error');
-    return json.totals || {};
-  }
+  // El registro de votos no depende de postsData (puede estar desactualizado).
+  const reactionButtons = Array.from(document.querySelectorAll('.reaction[data-reaction]'));
+  import('/js/reader-reactions.js?v=20270101').then(({ mountReactions }) => {
+    mountReactions({ slug, buttons: reactionButtons, getKey: button => button.dataset.reaction });
+  }).catch(() => {
+    const group = reactionButtons[0]?.parentElement;
+    if (!group) return;
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'No pudimos cargar las reacciones. Recarga e intenta de nuevo.';
+    group.insertAdjacentElement('afterend', status);
+  });
   try {
     // ---- Cargar datos del post
     let posts;
@@ -220,57 +199,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         );
     }
 
-    // ---- Reacciones (API propia)
-    // Pinta contadores iniciales
-    const totals = await fetchTotals(slug);
-    reactionKeys.forEach(key => {
-      const el = document.getElementById(`reaction-${key}-count`);
-      if (el) el.textContent = totals[key] || 0;
-    });
-
-    // Estado local (por IP lo limita el backend; aquí marcamos UI)
-    let voted = {};
-    try { voted = JSON.parse(localStorage.getItem(votedKey) || '{}'); } catch (e) { voted = {}; }
-
-    // Marcar UI desde localStorage
-    document.querySelectorAll('.reaction').forEach(reactionEl => {
-      const key = reactionEl.getAttribute('data-reaction');
-      if (key && voted[key]) reactionEl.classList.add('reacted');
-    });
-
-    // Un solo listener delegado en lugar de uno por botón
-    const busy = {};
-    document.addEventListener('click', async (e) => {
-      const reactionEl = e.target.closest('.reaction');
-      if (!reactionEl) return;
-      const key = reactionEl.getAttribute('data-reaction');
-      if (!key || !reactionKeys.includes(key)) return;
-
-      if (busy[key]) return;
-      busy[key] = true;
-      reactionEl.classList.add('is-loading');
-
-      try {
-        const add = !voted[key];
-        const updated = await sendReaction(slug, key, add);
-
-        reactionKeys.forEach(k => {
-          const el = document.getElementById(`reaction-${k}-count`);
-          if (el) el.textContent = updated[k] ?? 0;
-        });
-
-        voted[key] = add ? true : undefined;
-        if (!add) delete voted[key];
-        localStorage.setItem(votedKey, JSON.stringify(voted));
-
-        reactionEl.classList.toggle('reacted', !!voted[key]);
-      } catch (err) {
-        console.error('Error al enviar reacción', err);
-      } finally {
-        busy[key] = false;
-        reactionEl.classList.remove('is-loading');
-      }
-    });
   } catch (err) {
     console.error('Error al cargar la entrada', err);
   }
