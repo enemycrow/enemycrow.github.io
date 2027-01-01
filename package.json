@@ -7,7 +7,7 @@
   "scripts": {
     "build": "npm run responsive && npm run test",
     "responsive": "node tools/responsive-images.js",
-    "test": "htmlhint \"**/*.html\" && node tools/seo-validate.js",
+    "test": "htmlhint \"**/*.html\" && node tools/seo-validate.js && node tools/test-reader-reactions.js",
     "version": "node version-assets.js",
     "portfolio:generate": "node tools/generate-portfolio-pages.js",
     "blog:generate": "node tools/generate-blog-pages.js",
