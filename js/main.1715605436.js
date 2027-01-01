@@ -40,181 +40,195 @@ activarLatidoDeSylvora();
     function setupMobileNavigation() {
         const mobileMenu = document.querySelector('.mobile-menu');
         const navLinks = document.querySelector('.nav-links');
+        if (!mobileMenu || !navLinks || mobileMenu.dataset.navReady) return;
 
-        if (mobileMenu && navLinks) {
-            const navId = navLinks.id || 'primary-navigation';
-            if (!navLinks.id) {
-                navLinks.id = navId;
-            }
+        mobileMenu.dataset.navReady = 'true';
+        const navId = navLinks.id || 'primary-navigation';
+        navLinks.id = navId;
+        mobileMenu.setAttribute('aria-controls', navId);
+        mobileMenu.setAttribute('aria-expanded', 'false');
+        const openLabel = mobileMenu.getAttribute('aria-label') || 'Abrir menú';
+        const navbar = mobileMenu.closest('.navbar') || navLinks.parentElement;
+        const isMobile = () => window.innerWidth <= 768;
+        const isOpen = () => mobileMenu.getAttribute('aria-expanded') === 'true';
+        let wasMobile = isMobile();
 
-            mobileMenu.setAttribute('aria-controls', navId);
-            mobileMenu.setAttribute('aria-expanded', 'false');
-
-            const closeMobileMenu = () => {
-                navLinks.classList.remove('active');
-                mobileMenu.setAttribute('aria-expanded', 'false');
-            };
-
-            mobileMenu.addEventListener('click', function () {
-                const isExpanded = mobileMenu.getAttribute('aria-expanded') === 'true';
-                const nextState = !isExpanded;
-                mobileMenu.setAttribute('aria-expanded', nextState ? 'true' : 'false');
-                navLinks.classList.toggle('active', nextState);
-
-                if (!nextState) {
-                    document.dispatchEvent(new CustomEvent('closeNavSubmenus'));
+        // Las páginas antiguas usan div[role=button]; los botones nativos ya
+        // gestionan Enter/Espacio sin que sea necesario duplicar los eventos.
+        if (mobileMenu.tagName !== 'BUTTON') {
+            mobileMenu.setAttribute('role', 'button');
+            mobileMenu.setAttribute('tabindex', '0');
+            mobileMenu.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    if (!event.repeat && event.key === 'Enter') mobileMenu.click();
                 }
             });
-
-            const navItems = navLinks.querySelectorAll('a');
-
-            if (navItems.length > 0) {
-                navItems.forEach(item => {
-                    item.addEventListener('click', function () {
-                        if (window.innerWidth <= 768) {
-                            closeMobileMenu();
-                            document.dispatchEvent(new CustomEvent('closeNavSubmenus'));
-                        }
-                    });
-                });
-            }
-
-            window.addEventListener('resize', window.SiteUtils.debounce(function () {
-                if (window.innerWidth > 768 && navLinks.classList.contains('active')) {
-                    closeMobileMenu();
-                    document.dispatchEvent(new CustomEvent('closeNavSubmenus'));
+            mobileMenu.addEventListener('keyup', event => {
+                if (event.key === ' ') {
+                    event.preventDefault();
+                    mobileMenu.click();
                 }
-            }, 150));
+            });
         }
+
+        const closeMobileMenu = (returnFocus = false) => {
+            if (returnFocus) {
+                mobileMenu.focus();
+            }
+            document.dispatchEvent(new CustomEvent('closeNavSubmenus'));
+            navLinks.classList.remove('active');
+            mobileMenu.setAttribute('aria-expanded', 'false');
+            mobileMenu.setAttribute('aria-label', openLabel);
+        };
+
+        mobileMenu.addEventListener('click', () => {
+            if (!isMobile()) return;
+            if (isOpen()) {
+                closeMobileMenu(true);
+            } else {
+                navLinks.classList.add('active');
+                mobileMenu.setAttribute('aria-expanded', 'true');
+                mobileMenu.setAttribute('aria-label', 'Cerrar menú');
+            }
+        });
+
+        navLinks.addEventListener('click', event => {
+            if (isMobile() && event.target.closest('a')) closeMobileMenu(navLinks.contains(document.activeElement));
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !event.defaultPrevented && isMobile() && isOpen()) {
+                event.preventDefault();
+                closeMobileMenu(true);
+            }
+        });
+
+        // El panel no es modal: al pasar con Tab al contenido se cierra.
+        navbar.addEventListener('focusout', event => {
+            if (isMobile() && isOpen() && event.relatedTarget && !navbar.contains(event.relatedTarget)) {
+                closeMobileMenu();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            const mobile = isMobile();
+            if (mobile !== wasMobile) {
+                wasMobile = mobile;
+                if (mobile && navLinks.contains(document.activeElement)) mobileMenu.focus();
+                closeMobileMenu();
+            }
+        });
     }
 
     function setupNavigationSubmenus() {
-        const navItems = document.querySelectorAll('.nav-item--has-submenu');
-
-        if (!navItems.length) {
-            return;
-        }
-
-        const setSubmenuFocusable = (submenu, isExpanded) => {
-            const focusableLinks = submenu.querySelectorAll('a');
-
-            focusableLinks.forEach(link => {
-                if (isExpanded) {
-                    link.removeAttribute('tabindex');
-                } else {
-                    link.setAttribute('tabindex', '-1');
-                }
-            });
-        };
-
-        const closeAll = (exception = null) => {
-            navItems.forEach(item => {
-                if (exception && item === exception) {
-                    return;
-                }
-
+        const entries = Array.from(document.querySelectorAll('.nav-item--has-submenu'))
+            .filter(item => !item.hasAttribute('data-nav-managed'))
+            .map((item, index) => {
                 const toggle = item.querySelector('.nav-link--toggle');
                 const submenu = item.querySelector('.nav-submenu');
+                if (!toggle || !submenu) return null;
 
-                if (!toggle || !submenu) {
-                    return;
-                }
+                if (!submenu.id) submenu.id = `nav-submenu-${index + 1}`;
+                toggle.setAttribute('aria-controls', submenu.id);
+                item.setAttribute('data-nav-managed', 'true');
+                return { item, toggle, submenu, mode: null, closeTimer: null };
+            }).filter(Boolean);
 
-                toggle.setAttribute('aria-expanded', 'false');
-                submenu.setAttribute('aria-hidden', 'true');
-                submenu.classList.remove('nav-submenu--open');
-                setSubmenuFocusable(submenu, false);
+        if (!entries.length) return;
+        const isDesktop = () => window.innerWidth > 768;
+        let wasDesktop = isDesktop();
+
+        const cancelClose = entry => {
+            if (entry.closeTimer !== null) clearTimeout(entry.closeTimer);
+            entry.closeTimer = null;
+        };
+
+        // Una sola fuente de verdad para la visibilidad, el foco y ARIA.
+        // mode: hover (transitorio), click (fijado), null (cerrado).
+        const setState = (entry, mode, restoreFocus = true) => {
+            cancelClose(entry);
+            const expanded = mode !== null;
+            if (!expanded && restoreFocus && entry.submenu.contains(document.activeElement)) entry.toggle.focus();
+            entry.mode = mode;
+            entry.toggle.setAttribute('aria-expanded', String(expanded));
+            entry.submenu.hidden = !expanded;
+            entry.submenu.classList.toggle('nav-submenu--open', expanded);
+            entry.submenu.setAttribute('aria-hidden', String(!expanded));
+        };
+
+        const closeAll = exception => {
+            entries.forEach(entry => {
+                if (entry !== exception) setState(entry, null);
             });
         };
 
-        navItems.forEach((item, index) => {
-            const toggle = item.querySelector('.nav-link--toggle');
-            const submenu = item.querySelector('.nav-submenu');
+        const open = (entry, mode) => {
+            closeAll(entry);
+            setState(entry, mode);
+        };
 
-            if (!toggle || !submenu) {
-                return;
-            }
+        entries.forEach(entry => {
+            const { item, toggle, submenu } = entry;
+            setState(entry, null);
 
-            if (!submenu.id) {
-                submenu.id = `nav-submenu-${index + 1}`;
-            }
-
-            toggle.setAttribute('aria-controls', submenu.id);
-            toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') === 'true' ? 'true' : 'false');
-            submenu.setAttribute('aria-hidden', toggle.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
-            setSubmenuFocusable(submenu, toggle.getAttribute('aria-expanded') === 'true');
-
-            const setSubmenuState = isExpanded => {
-                toggle.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
-                submenu.classList.toggle('nav-submenu--open', isExpanded);
-                submenu.setAttribute('aria-hidden', isExpanded ? 'false' : 'true');
-                setSubmenuFocusable(submenu, isExpanded);
-            };
-
-            toggle.addEventListener('click', () => {
-                const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
-
-                if (isExpanded) {
-                    setSubmenuState(false);
+            toggle.addEventListener('click', event => {
+                // Llegar al botón con ratón abre temporalmente; el primer clic
+                // fija ese menú y el segundo lo cierra. Enter/Espacio alternan.
+                if (!entry.mode || (entry.mode === 'hover' && event.detail > 0)) {
+                    open(entry, 'click');
                 } else {
-                    closeAll(item);
-                    setSubmenuState(true);
+                    setState(entry, null);
                 }
             });
 
-            toggle.addEventListener('keydown', event => {
-                if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
-                    setSubmenuState(false);
-                }
-            });
-
-            submenu.addEventListener('keydown', event => {
-                if (event.key === 'Escape') {
-                    setSubmenuState(false);
+            item.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && entry.mode) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setState(entry, null);
                     toggle.focus();
                 }
             });
 
-            // Desktop: mejorar la estabilidad del hover usando enter/leave con delay
-            // para que el submenu no desaparezca si el puntero tarda en llegar.
-            item.addEventListener('mouseenter', () => {
-                if (window.innerWidth <= 768) return;
-                // cancelar cierre pendiente
-                if (item._closeTimer) {
-                    clearTimeout(item._closeTimer);
-                    item._closeTimer = null;
-                }
-                // abrir este submenu y cerrar los demás
-                closeAll(item);
-                setSubmenuState(true);
+            item.addEventListener('pointerenter', event => {
+                if (!isDesktop() || event.pointerType !== 'mouse') return;
+                cancelClose(entry);
+                // No arrebatar el foco a una persona que navega otro submenú.
+                if (entries.some(other => other !== entry && other.submenu.contains(document.activeElement))) return;
+                if (!entry.mode) open(entry, 'hover');
             });
 
-            item.addEventListener('mouseleave', () => {
-                if (window.innerWidth <= 768) return;
-                // poner un retraso pequeño antes de cerrar para evitar flicker
-                if (item._closeTimer) clearTimeout(item._closeTimer);
-                item._closeTimer = setTimeout(() => {
-                    setSubmenuState(false);
-                    item._closeTimer = null;
+            item.addEventListener('pointerleave', event => {
+                if (!isDesktop() || event.pointerType !== 'mouse' || entry.mode !== 'hover') return;
+                cancelClose(entry);
+                entry.closeTimer = setTimeout(() => {
+                    if (entry.mode === 'hover' && !submenu.contains(document.activeElement)) setState(entry, null);
                 }, 300);
+            });
+
+            item.addEventListener('focusout', event => {
+                if (event.relatedTarget && !item.contains(event.relatedTarget)) setState(entry, null, false);
             });
         });
 
         document.addEventListener('click', event => {
-            if (!event.target.closest('.nav-item--has-submenu')) {
+            if (!event.target.closest('.nav-item--has-submenu')) closeAll();
+        });
+        // Escape también descarta un menú abierto únicamente por hover,
+        // sin requerir que el usuario mueva el foco al menú.
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !event.defaultPrevented) closeAll();
+        });
+        document.addEventListener('closeNavSubmenus', () => closeAll());
+
+        window.addEventListener('resize', () => {
+            const desktop = isDesktop();
+            if (desktop !== wasDesktop) {
+                wasDesktop = desktop;
                 closeAll();
             }
         });
-
-        document.addEventListener('closeNavSubmenus', () => {
-            closeAll();
-        });
-
-        window.addEventListener('resize', window.SiteUtils.debounce(() => {
-            if (window.innerWidth > 768) {
-                closeAll();
-            }
-        }, 150));
     }
 
     function setupAnimateOnScroll() {
