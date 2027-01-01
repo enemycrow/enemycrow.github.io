@@ -26,6 +26,7 @@ const retryButton = document.getElementById('retryLoad');
 
 let fortunesCache = [];
 let currentFortune = null;
+let activeRenderId = 0;
 let reducedMotion = false;
 let openTimeout = null;
 let playCrackSound = null;
@@ -208,32 +209,48 @@ export function updateURLWithSlug(slug) {
 }
 
 export async function renderFortune(fortune, options = {}) {
-  const { reset = false, immediate = false } = options;
+  const { reset = false } = options;
+  const renderId = ++activeRenderId;
   cookieButton.disabled = true;
   currentFortune = fortune;
+
+  // Close the previous card immediately; its asynchronous images must not
+  // overwrite the next fortune if the reader changes messages rapidly.
+  if (reset) {
+    resetCookieState();
+  }
+  fortunePanel.setAttribute('aria-hidden', 'true');
+  cookieButton.setAttribute('aria-expanded', 'false');
 
   const messageParagraph = fortuneMessage.querySelector('p');
   messageParagraph.textContent = fortune.mensaje ? `“${fortune.mensaje}”` : '';
   fortuneAuthor.textContent = fortune.personaje ? `— ${fortune.personaje}` : '';
 
-  await renderAvatar(fortune.personaje);
   renderTags(fortune.tags);
   renderDate(fortune.fecha);
-  await renderImage(fortune);
-
-  fortunePanel.setAttribute('aria-hidden', 'true');
-  cookieButton.setAttribute('aria-expanded', 'false');
+  await Promise.all([
+    renderAvatar(fortune.personaje, renderId),
+    renderImage(fortune, renderId)
+  ]);
+  if (renderId !== activeRenderId) return;
 
   if (reset) {
-    resetCookieState();
     cookieButton.disabled = false;
     // No abrir automáticamente: el usuario debe hacer clic para abrir la galleta.
-    // scheduleOpen(immediate);
   }
 }
 
-async function renderAvatar(name) {
-  const initials = name
+function getMascotSrc(name) {
+  const sanitized = (name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '');
+
+  return sanitized ? `/fortune_cookie/mascots/${encodeURIComponent(sanitized)}.png` : null;
+}
+
+async function renderAvatar(name, renderId) {
+  const initials = (name || '')
     .split(/\s+/)
     .filter(Boolean)
     .map((part) => part[0])
@@ -245,28 +262,23 @@ async function renderAvatar(name) {
   fortuneAvatarInitials.textContent = initials || '✨';
   fortuneAvatarImage.hidden = true;
   fortuneAvatarImage.removeAttribute('src');
-  fortuneAvatar.setAttribute('aria-label', name);
+  fortuneAvatar.setAttribute('aria-label', name || 'Autor');
 
-  const sanitized = (name || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, '');
-
-  if (!sanitized) {
-    return;
-  }
-
-  const avatarSrc = `/fortune_cookie/mascots/${encodeURIComponent(sanitized)}.png`;
+  const avatarSrc = getMascotSrc(name);
+  if (!avatarSrc) return;
 
   try {
     await preloadImage(avatarSrc);
+    if (renderId !== activeRenderId) return;
     fortuneAvatarImage.src = avatarSrc;
     fortuneAvatarImage.alt = `Avatar de ${name}`;
     fortuneAvatarImage.hidden = false;
     fortuneAvatarInitials.hidden = true;
     fortuneAvatar.classList.add('fortune-author--image');
   } catch (error) {
-    fortuneAvatar.classList.remove('fortune-author--image');
+    if (renderId === activeRenderId) {
+      fortuneAvatar.classList.remove('fortune-author--image');
+    }
   }
 }
 
@@ -305,30 +317,64 @@ function renderDate(dateString) {
   }
 }
 
-async function renderImage(fortune) {
+async function renderImage(fortune, renderId) {
   fortuneImageWrapper.classList.remove('is-fallback');
+  fortuneImage.onerror = null;
   fortuneImage.hidden = true;
   fortuneImage.removeAttribute('src');
+  fortuneImage.alt = '';
   removeFallbackText();
 
-  const src = `/assets/fortune/${encodeURIComponent(fortune.imagen)}`;
-
-  try {
-    await preloadImage(src);
-    fortuneImage.onerror = () => {
-      showImageFallback(fortune);
-    };
-    fortuneImage.src = src;
-    fortuneImage.alt = `Ilustración de ${fortune.personaje}`;
-    fortuneImage.hidden = false;
-  } catch (error) {
-    showImageFallback(fortune);
+  // The scene artwork lives inside fortune_cookie. Some scenes have not
+  // been illustrated yet: use the author's original mascot instead.
+  const candidates = [];
+  if (fortune.imagen) {
+    candidates.push({
+      src: `/fortune_cookie/assets/fortune/${encodeURIComponent(fortune.imagen)}`,
+      alt: `Ilustración de la fortuna de ${fortune.personaje}`
+    });
   }
+  const mascotSrc = getMascotSrc(fortune.personaje);
+  if (mascotSrc) {
+    candidates.push({ src: mascotSrc, alt: `Mascota de ${fortune.personaje}` });
+  }
+
+  async function tryNextImage() {
+    while (renderId === activeRenderId && candidates.length > 0) {
+      const { src, alt } = candidates.shift();
+      try {
+        await preloadImage(src);
+      } catch (error) {
+        continue;
+      }
+      if (renderId !== activeRenderId) return;
+
+      // Also handle a failure on the displayed image itself after preloading.
+      fortuneImage.onerror = () => {
+        if (renderId !== activeRenderId) return;
+        fortuneImage.onerror = null;
+        fortuneImage.hidden = true;
+        fortuneImage.removeAttribute('src');
+        void tryNextImage();
+      };
+      fortuneImage.alt = alt;
+      fortuneImage.src = src;
+      fortuneImage.hidden = false;
+      return;
+    }
+
+    if (renderId === activeRenderId) showImageFallback(fortune);
+  }
+
+  await tryNextImage();
 }
 
 function showImageFallback(fortune) {
   fortuneImageWrapper.classList.add('is-fallback');
+  fortuneImage.onerror = null;
   fortuneImage.hidden = true;
+  fortuneImage.removeAttribute('src');
+  fortuneImage.alt = '';
   removeFallbackText();
   const fallback = document.createElement('p');
   fallback.className = 'fallback-text';
@@ -380,7 +426,7 @@ function scheduleOpen(immediate) {
 
 export function openCookie(options = {}) {
   const { skipSound = false } = options;
-  if (isCookieOpen || !currentFortune) {
+  if (isCookieOpen || !currentFortune || cookieButton.disabled) {
     return;
   }
   isCookieOpen = true;
