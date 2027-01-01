@@ -1,0 +1,41 @@
+name: Verify reader reactions
+
+on:
+  pull_request:
+    paths:
+      - 'js/reader-reactions.js'
+      - 'js/blog-entry.js'
+      - 'js/reading-gamification.js'
+      - 'api/react.php'
+      - 'api/reactions.php'
+      - 'server/routes/react.js'
+      - 'server/routes/reactions.js'
+      - 'tools/test-reader-reactions.js'
+      - 'tools/send-weekly-reactions-report.php'
+      - '.github/workflows/reactions-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test with mock API
+        run: node tools/test-reader-reactions.js
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/blog-entry.js
+          node --check js/reading-gamification.js
+          node --check server/routes/react.js
+          node --check server/routes/reactions.js
+      - name: Check PHP syntax
+        run: |
+          php -l api/react.php
+          php -l api/reactions.php
+          php -l tools/send-weekly-reactions-report.php
