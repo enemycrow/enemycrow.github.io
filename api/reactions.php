@@ -5,7 +5,7 @@ require __DIR__ . '/http.php';
 http(['GET']);
 
 $slug = trim((string)($_GET['slug'] ?? ''));
-if ($slug === '') { http_response_code(400); echo json_encode(['ok'=>false,'error'=>'slug requerido']); exit; }
+if ($slug === '' || strlen($slug) > 255) { http_response_code(400); echo json_encode(['ok'=>false,'error'=>'slug requerido']); exit; }
 
 // Cargar config (fuera de public_html si existe)
 $cfgCandidates = [
@@ -29,7 +29,7 @@ try {
     $stmt->execute([$slug]);
     $data = $stmt->fetch() ?: ['toco'=>0,'sumergirme'=>0,'personajes'=>0,'mundo'=>0,'lugares'=>0];
 
-    echo json_encode(['ok'=>true,'slug'=>$slug,'totals'=>$data]);
+    echo json_encode(['ok'=>true,'slug'=>$slug,'totals'=>$data,'readerTokens'=>true]);
 } catch (Throwable $e) {
     http_response_code(500);
     echo json_encode(['ok'=>false,'error'=>'DB']);

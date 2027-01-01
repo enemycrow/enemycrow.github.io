@@ -1,0 +1,58 @@
+name: Verify reader reactions
+
+on:
+  pull_request:
+    paths:
+      - 'js/reader-reactions.js'
+      - 'js/blog-entry.js'
+      - 'js/reading-gamification.js'
+      - 'api/react.php'
+      - 'api/reactions.php'
+      - 'server/routes/react.js'
+      - 'server/routes/reactions.js'
+      - 'tools/test-reader-reactions.js'
+      - 'tools/test-reactions-php.sh'
+      - 'tools/send-weekly-reactions-report.php'
+      - '.github/workflows/reactions-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only
+          MYSQL_DATABASE: reactions_test
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pfixture-only"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test with mock API
+        run: node tools/test-reader-reactions.js
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/blog-entry.js
+          node --check js/reading-gamification.js
+          node --check server/routes/react.js
+          node --check server/routes/reactions.js
+      - name: Check PHP syntax
+        run: |
+          php -l api/react.php
+          php -l api/reactions.php
+          php -l tools/send-weekly-reactions-report.php
+      - name: Test actual PHP/MySQL on disposable database
+        run: bash tools/test-reactions-php.sh

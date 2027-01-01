@@ -212,27 +212,25 @@
 
   function wireReactions(context) {
     const buttons = Array.from(document.querySelectorAll('[data-gamification-reaction]'));
+    if (!buttons.length) return;
 
-    buttons.forEach(button => {
-      bindActivation(button, () => {
-        const reactionType = button.dataset.gamificationReaction;
-        if (!reactionType) {
-          return;
-        }
+    // Existing pages are generated HTML; update the explanatory copy in place.
+    const help = document.getElementById('gamification-howto');
+    const paragraphs = help?.querySelectorAll('p');
+    if (paragraphs?.[0]) paragraphs[0].textContent = 'Tus medallas, favoritos y progreso se guardan en este navegador. No necesitas cuenta.';
+    if (paragraphs?.[1]) paragraphs[1].textContent = 'Al reaccionar, enviamos el capítulo y la reacción al servidor para contabilizarla. Las selecciones se guardan aquí; restablecer el progreso no borra los votos confirmados. Puedes retirarlos pulsando de nuevo.';
 
-        registerEvent('reaction', {
-          chapterId: scopedChapterId(context),
-          reactionType
-        });
-
-        buttons.forEach(item => {
-          const isActive = item === button;
-          item.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-          item.classList.toggle('selected', isActive);
-        });
-        showToast('Reacción registrada. ¡Gracias por compartir lo que sentiste!');
+    import('/js/reader-reactions.js?v=20270101').then(({ mountReactions, chapterSlug }) => {
+      mountReactions({
+        slug: chapterSlug(context.bookId, context.chapterId),
+        buttons,
+        getKey: button => button.dataset.gamificationReaction,
+        onConfirmed: ({ key, add }) => {
+          if (add) registerEvent('reaction', { chapterId: scopedChapterId(context), reactionType: key });
+        },
+        notice: showToast
       });
-    });
+    }).catch(() => showToast('No pudimos cargar las reacciones. Recarga e intenta de nuevo.'));
   }
 
   function wireFavorite(context) {
@@ -342,7 +340,7 @@
 
       document.dispatchEvent(new window.CustomEvent(RESET_EVENT));
 
-      document.querySelectorAll('[data-gamification-reaction], [data-gamification-favorite]').forEach(item => {
+      document.querySelectorAll('[data-gamification-favorite]').forEach(item => {
         item.setAttribute('aria-pressed', 'false');
         item.classList.remove('selected');
       });

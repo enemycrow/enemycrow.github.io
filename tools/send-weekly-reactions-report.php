@@ -80,7 +80,8 @@ foreach ($weeklyTotals as $slug => $counts) {
     foreach ($reactions as $reaction) {
         $parts[] = sprintf('%s: %d', $reaction, $counts[$reaction] ?? 0);
     }
-    $weeklyLines[] = sprintf('%s → %s', $slug, implode(', ', $parts));
+    $label = str_starts_with($slug, 'books/') ? 'Capítulo: ' . substr($slug, 6) : 'Diario: ' . $slug;
+    $weeklyLines[] = sprintf('%s → %s', $label, implode(', ', $parts));
 }
 $weeklySummary = $weeklyLines ? implode(' • ', $weeklyLines) : 'Sin registros en el período.';
 
@@ -93,7 +94,9 @@ foreach ($allTimeTotals as $row) {
         $parts[] = sprintf('%s: %d', $reaction, $value);
         $allTimeTotalCount += $value;
     }
-    $allTimeLines[] = sprintf('%s → %s', $row['slug'], implode(', ', $parts));
+    $slug = (string) $row['slug'];
+    $label = str_starts_with($slug, 'books/') ? 'Capítulo: ' . substr($slug, 6) : 'Diario: ' . $slug;
+    $allTimeLines[] = sprintf('%s → %s', $label, implode(', ', $parts));
 }
 $allTimeSummary = $allTimeLines ? implode(' • ', $allTimeLines) : 'Sin datos acumulados.';
 
