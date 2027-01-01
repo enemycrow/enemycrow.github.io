@@ -6,7 +6,7 @@
 <!-- End Google Tag Manager -->
     <meta charset="UTF-8">
     <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://www.gstatic.com https://vercel.live; font-src 'self' https://fonts.gstatic.com https://use.fontawesome.com; frame-src https://www.googletagmanager.com https://www.google.com https://www.gstatic.com; img-src 'self' data: https://www.googletagmanager.com https://plumafarollama.com https://mirrors.creativecommons.org https://www.gstatic.com; object-src 'none'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google.com https://www.gstatic.com https://vercel.live; script-src-elem 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google.com https://www.gstatic.com https://vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; require-trusted-types-for 'script'; trusted-types default goog#html 'allow-duplicates';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://www.gstatic.com https://vercel.live; font-src 'self' https://fonts.gstatic.com https://use.fontawesome.com; frame-src https://www.googletagmanager.com https://www.google.com https://www.gstatic.com; img-src 'self' data: https://www.googletagmanager.com https://plumafarollama.com https://mirrors.creativecommons.org https://www.gstatic.com; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google.com https://www.gstatic.com https://vercel.live; script-src-elem 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google.com https://www.gstatic.com https://vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; require-trusted-types-for 'script'; trusted-types default goog#html 'allow-duplicates';" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contacto | La Pluma, el Faro y la Llama</title>
     <meta name="description" content="Contacta con La Pluma, el Faro y la Llama para consultas sobre servicios creativos, colaboraciones o cualquier otra información.">
@@ -140,7 +140,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <!-- Formulario de Contacto -->
                 <div class="contact-form-container">
                     <h2>Envía un Mensaje</h2>
-                    <form id="contactForm" class="contact-form">
+                    <form id="contactForm" class="contact-form" method="post" action="/api/submit.php" aria-describedby="contactFormStatus">
+                        <fieldset disabled aria-label="Campos del mensaje" style="display:grid;gap:1.5rem;border:0;padding:0;margin:0;min-width:0">
                         <input type="hidden" name="token" id="g-recaptcha-token-contact">
                         <div class="contact-form__group">
                             <label for="name">Nombre Completo</label>
@@ -183,7 +184,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         </div>
                         
                         <button type="submit" class="contact-form__submit">Enviar Mensaje</button>
+                        </fieldset>
                     </form>
+                    <p id="contactFormStatus" role="status" aria-live="polite" aria-atomic="true">Para realizar el envío, es necesario activar JavaScript y cargar la verificación de seguridad.</p>
                 </div>
             </div>
         </div>
@@ -232,7 +235,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 
                 <div class="newsletter__form-container">
                     <h3>Únete a la Comunidad</h3>
-                    <form id="newsletterForm" class="newsletter__form">
+                    <form id="newsletterForm" class="newsletter__form" method="post" action="/api/newsletter.php" aria-describedby="newsletterFormStatus">
+                        <fieldset disabled aria-label="Datos de suscripción" style="display:grid;gap:1.5rem;border:0;padding:0;margin:0;min-width:0">
                         <input type="hidden" name="token" id="g-recaptcha-token-newsletter">
                         <div class="contact-form__group">
                             <label for="nl-name">Nombre</label>
@@ -265,7 +269,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         </div>
                         
                         <button type="submit" class="newsletter__btn">Suscribirme</button>
+                        </fieldset>
                     </form>
+                    <p id="newsletterFormStatus" role="status" aria-live="polite" aria-atomic="true">Para realizar el envío, es necesario activar JavaScript y cargar la verificación de seguridad.</p>
                     
                     <div class="newsletter__note">
                         <i class="fas fa-shield-alt"></i> Tu información está segura y nunca será compartida.
@@ -369,6 +375,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     <!-- JavaScript -->
     <script defer src="js/main.1715605436.js"></script>
-    <script defer src="js/contact.js"></script>
+    <script defer src="js/contact.js?v=20270101"></script>
 </body>
 </html>
