@@ -286,6 +286,18 @@ app.post("/books/:slug/publish", requireAuth, (req, res) => {
   res.json({ ok: true, publishing: true });
 });
 
+// ── Estadísticas de reacciones (sólo lectura, desde el sitio publicado) ─────────
+const readReactionSnapshot = require('./reaction-stats').createSnapshotReader();
+app.get('/reaction-stats', requireAuth, async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json(await readReactionSnapshot());
+  } catch (error) {
+    console.warn('[admin] Estadísticas de reacciones:', error.message);
+    res.status(502).json({ ok: false, error: 'No se pudieron comprobar las estadísticas del sitio publicado. Intenta más tarde.' });
+  }
+});
+
 // ── Panel ─────────────────────────────────────────────────────────────────────
 app.use(express.static(__dirname));
 

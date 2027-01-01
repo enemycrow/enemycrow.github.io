@@ -1,0 +1,41 @@
+name: Verify editorial reaction stats
+
+on:
+  pull_request:
+    paths:
+      - 'admin/**'
+      - 'api/reactions.php'
+      - 'server/routes/reactions.js'
+      - 'tools/test-editorial-reaction-stats.js'
+      - '.github/workflows/verify-editorial-reaction-stats.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - 'api/reactions.php'
+      - 'server/routes/reactions.js'
+      - 'tools/test-editorial-reaction-stats.js'
+      - '.github/workflows/verify-editorial-reaction-stats.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install repository dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install isolated Chromium tooling
+        run: npm install --prefix "$RUNNER_TEMP/reaction-stats" --no-save --package-lock=false playwright@1.55.1
+      - name: Install Chromium
+        run: |
+          "$RUNNER_TEMP/reaction-stats/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test actual localhost panel with synthetic upstream
+        run: |
+          NODE_PATH="$RUNNER_TEMP/reaction-stats/node_modules" node tools/test-editorial-reaction-stats.js --browser
