@@ -437,6 +437,14 @@ Este módulo te permite editar entradas del blog de forma local, sin necesidad d
 4. Desde ahí puedes completar los campos del post (título, autor, fecha, etc.).
    El editor convierte el contenido enriquecido a HTML y lo guarda automáticamente en `posts.json`.
 
+### 📊 Estadísticas de reacciones
+
+En el mismo panel editorial local (Node.js 20+, `node admin/server.js`, [localhost:3000](http://localhost:3000)), abre **Estadísticas**. Usa el mismo `ADMIN_TOKEN` del servidor si está configurado; conserva el servidor limitado a `127.0.0.1` y configura el token para proteger las operaciones editoriales. No hay una segunda cuenta ni se necesitan credenciales de MySQL.
+
+La pestaña consulta el catálogo **publicado** de plumafarollama.com, entradas del Diario y capítulos, y muestra los cinco contadores confirmados, totales por obra y texto, filtros por tipo/autor/obra/título y enlaces a las publicaciones. La API de lectura existente acepta consultas de hasta 20 slugs explícitos por lote (`/api/reactions?slugs=slug-a,books/libro/01-capitulo`); sólo devuelve los mismos contadores públicos que la consulta individual. No lista los slugs, no lee votos individuales, tokens, ni IP y no modifica datos. Los resultados se reutilizan durante 60 segundos en memoria del servidor editorial. Si falla el sitio, no se representan datos ausentes como ceros.
+
+Los totales son reacciones activas acumuladas, no número de clics históricos, personas únicas, visitas ni lecturas completas. El informe semanal por correo sigue funcionando de manera independiente si su cron ya está configurado. Las cifras no se publican como una nueva página de estadísticas; el panel se utiliza desde el servidor local.
+
 ### 🧹 Buenas prácticas
 
 - Asegúrate de que `.gitignore` incluya las siguientes rutas para evitar publicar el panel:
