@@ -10,25 +10,27 @@ const router = express.Router();
 const ALLOWED_REACTIONS = ['toco', 'sumergirme', 'personajes', 'mundo', 'lugares'];
 
 router.post('/', genericLimiter, async (req, res) => {
-  const body = req.body;
+  const body = req.body || {};
 
   const slug     = String(body.slug     ?? '').trim();
   const reaction = String(body.reaction ?? '').trim();
   const action   = String(body.action   ?? 'add');
 
-  if (!slug || !ALLOWED_REACTIONS.includes(reaction) || !['add', 'remove'].includes(action)) {
+  const readerToken = String(body.reader_token ?? '');
+  if (!slug || Buffer.byteLength(slug) > 255 || (readerToken && !/^[a-f0-9]{32}$/.test(readerToken)) || !ALLOWED_REACTIONS.includes(reaction) || !['add', 'remove'].includes(action)) {
     return res.status(422).json({ ok: false, error: 'Parámetros inválidos' });
   }
 
   // IP → hash SHA-256 (privacidad)
   const xff    = req.headers['x-forwarded-for'];
   const rawIp  = xff ? xff.split(',')[0].trim() : (req.ip ?? '0.0.0.0');
-  const ipHash = crypto.createHash('sha256').update(rawIp).digest('hex');
+  const ipHash = crypto.createHash('sha256').update(readerToken ? `reader-v1:${slug}:${readerToken}` : rawIp).digest('hex');
+  const identity = readerToken ? 'reader-v1' : 'legacy-ip';
+  let changed = false;
 
-  const pool = getPool();
-  const conn = await pool.getConnection();
-
+  let conn;
   try {
+    conn = await getPool().getConnection();
     await conn.beginTransaction();
 
     // Asegura fila de totales
@@ -39,7 +41,8 @@ router.post('/', genericLimiter, async (req, res) => {
         'INSERT IGNORE INTO reactions_votes (slug, ip_hash, reaction) VALUES (?, ?, ?)',
         [slug, ipHash, reaction],
       );
-      if (insResult.affectedRows > 0) {
+      changed = insResult.affectedRows > 0;
+      if (changed) {
         // La columna viene de una lista cerrada — no hay riesgo de SQL injection
         await conn.execute(
           `UPDATE reactions_totals SET \`${reaction}\` = \`${reaction}\` + 1 WHERE slug = ?`,
@@ -51,7 +54,8 @@ router.post('/', genericLimiter, async (req, res) => {
         'DELETE FROM reactions_votes WHERE slug = ? AND ip_hash = ? AND reaction = ?',
         [slug, ipHash, reaction],
       );
-      if (delResult.affectedRows > 0) {
+      changed = delResult.affectedRows > 0;
+      if (changed) {
         await conn.execute(
           `UPDATE reactions_totals SET \`${reaction}\` = GREATEST(0, \`${reaction}\` - 1) WHERE slug = ?`,
           [slug],
@@ -65,13 +69,13 @@ router.post('/', genericLimiter, async (req, res) => {
     );
 
     await conn.commit();
-    return res.json({ ok: true, slug, totals: rows[0] ?? null });
+    return res.json({ ok: true, slug, totals: rows[0] ?? null, identity, changed });
   } catch (err) {
-    await conn.rollback();
+    if (conn) await conn.rollback().catch(() => {});
     console.error('DB error (react):', err.message);
     return res.status(500).json({ ok: false, error: 'DB' });
   } finally {
-    conn.release();
+    if (conn) conn.release();
   }
 });
 
