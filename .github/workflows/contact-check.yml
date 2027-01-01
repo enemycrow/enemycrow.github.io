@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   isolated-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,11 +23,11 @@ jobs:
       - name: Install dependencies and Chromium
         run: |
           npm ci
-          npm install --no-save --package-lock=false playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/forms-playwright" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/forms-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Regenerate editorial pages
         run: npm run seo
       - name: Syntax and browser checks with synthetic data
         run: |
           node --check js/contact.js
-          node tools/test-contact-forms.js
+          NODE_PATH="$RUNNER_TEMP/forms-playwright/node_modules" node tools/test-contact-forms.js
