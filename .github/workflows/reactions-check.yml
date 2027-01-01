@@ -11,6 +11,7 @@ on:
       - 'server/routes/react.js'
       - 'server/routes/reactions.js'
       - 'tools/test-reader-reactions.js'
+      - 'tools/test-reactions-php.sh'
       - 'tools/send-weekly-reactions-report.php'
       - '.github/workflows/reactions-check.yml'
   workflow_dispatch:
@@ -21,6 +22,20 @@ permissions:
 jobs:
   isolated:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only
+          MYSQL_DATABASE: reactions_test
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pfixture-only"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,3 +54,5 @@ jobs:
           php -l api/react.php
           php -l api/reactions.php
           php -l tools/send-weekly-reactions-report.php
+      - name: Test actual PHP/MySQL on disposable database
+        run: bash tools/test-reactions-php.sh
