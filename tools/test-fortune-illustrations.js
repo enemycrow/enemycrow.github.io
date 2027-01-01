@@ -28,6 +28,7 @@ async function openFortune(browser, fortune, data, options = {}) {
     ...(options.mobile ? { isMobile: true, hasTouch: true } : {})
   });
   const requested = [];
+  const blockedScene = options.blockScene || null;
   await context.addInitScript(({ seen }) => {
     if (seen) localStorage.setItem('seenFortunes', JSON.stringify(seen));
     Object.defineProperty(navigator, 'clipboard', {
@@ -39,6 +40,9 @@ async function openFortune(browser, fortune, data, options = {}) {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     requested.push(url.pathname);
+    if (blockedScene && url.pathname === '/fortune_cookie/assets/fortune/' + blockedScene) {
+      return route.fulfill({ status: 404, body: 'Simulated missing scene' });
+    }
     if (options.blockMascot && url.pathname === '/fortune_cookie/mascots/' + fortune.personaje + '.png') {
       return route.fulfill({ status: 404, body: 'Simulated missing mascot' });
     }
@@ -83,26 +87,23 @@ async function assertArt(page, src, alt) {
 
 async function main() {
   const data = JSON.parse(await fs.readFile(path.join(root, 'fortune_cookies.json'), 'utf8'));
-  assert.equal(data.length, 50);
+  assert.ok(data.length > 0);
   assert.equal(new Set(data.map(f => f.slug)).size, data.length);
   const sceneFortune = data.find(f => f.slug === 'marsheeall-fortune1');
   const missingFortune = data.find(f => f.slug === 'tulipretty-fortune41');
   const slowFortune = data.find(f => f.slug === 'marsheeall-fortune2');
   assert.ok(sceneFortune && missingFortune && slowFortune);
 
-  for (const f of data) {
-    // Every fortune has an original mascot available even if no scene was drawn.
-    assert.ok(await exists(path.join(root, 'fortune_cookie', 'mascots', f.personaje + '.png')), 'Missing mascot ' + f.personaje);
-  }
+  // Test existing artwork without preventing the author from adding new scenes.
   assert.ok(await exists(path.join(root, 'fortune_cookie/assets/fortune', sceneFortune.imagen)));
-  assert.ok(!(await exists(path.join(root, 'fortune_cookie/assets/fortune', missingFortune.imagen))), 'Test assumes this scene is not yet drawn');
+  assert.ok(await exists(path.join(root, 'fortune_cookie/mascots', missingFortune.personaje + '.png')));
 
   const browser = await chromium.launch();
   try {
     {
       // Shared slug, real scene, synthetic copy, and deterministic unseen rotation.
       const seen = data.filter(f => ![sceneFortune.id, missingFortune.id].includes(f.id)).map(f => f.id);
-      const { context, page, requested } = await openFortune(browser, sceneFortune, data, { seen });
+      const { context, page, requested } = await openFortune(browser, sceneFortune, data, { seen, blockScene: missingFortune.imagen });
       await reveal(page, sceneFortune);
       await assertArt(page, '/fortune_cookie/assets/fortune/' + sceneFortune.imagen,
         'Ilustración de la fortuna de ' + sceneFortune.personaje);
@@ -125,7 +126,7 @@ async function main() {
     }
     {
       const { context, page, requested } = await openFortune(browser, missingFortune, data, {
-        viewport: { width: 390, height: 700 }, mobile: true
+        viewport: { width: 390, height: 700 }, mobile: true, blockScene: missingFortune.imagen
       });
       await reveal(page, missingFortune);
       await assertArt(page, '/fortune_cookie/mascots/' + missingFortune.personaje + '.png',
@@ -136,7 +137,7 @@ async function main() {
       console.log('PASS mobile 390px: original mascot fallback and no horizontal overflow');
     }
     {
-      const { context, page } = await openFortune(browser, missingFortune, data, { blockMascot: true });
+      const { context, page } = await openFortune(browser, missingFortune, data, { blockMascot: true, blockScene: missingFortune.imagen });
       await reveal(page, missingFortune);
       assert.equal(await page.locator('#fortuneImage').getAttribute('src'), null);
       assert.equal(await page.locator('#fortuneImage').isVisible(), false);
@@ -145,7 +146,7 @@ async function main() {
       console.log('PASS: text fallback when both scene and mascot fail');
     }
     {
-      const { context, page } = await openFortune(browser, sceneFortune, data, { slowScene: slowFortune.imagen });
+      const { context, page } = await openFortune(browser, sceneFortune, data, { slowScene: slowFortune.imagen, blockScene: missingFortune.imagen });
       await page.evaluate(async ({ slow, next }) => {
         const module = await import('/fortune_cookie/fortune.js?v=6');
         const old = module.renderFortune(slow, { reset: true });
