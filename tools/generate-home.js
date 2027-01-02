@@ -17,7 +17,8 @@ const data = {
     excerpt: s.text.replace(/\\n/g, '\n').split('\n').slice(0, 3).join('\n')
   })).concat([
     { title: 'Viaje a la playa', author: 'A.C. Elysia', kind: 'Historieta', href: 'sordida-y-decorosa-viaje-a-la-playa.html', folder: 'historietas', imageBase: 'viaje-a-la-playa', excerpt: 'Dos amigas preparan una salida a la playa. Una conversación de Sórdida (y) Decorosa.' },
-    { title: 'La cecina', author: 'A.C. Elysia', kind: 'Historieta', href: 'sordida-y-decorosa-la-cecina.html', folder: 'historietas', imageBase: 'la-cecina', excerpt: 'Una búsqueda de comida termina en un malentendido. Una conversación de Sórdida (y) Decorosa.' }
+    { title: 'La cecina', author: 'A.C. Elysia', kind: 'Historieta', href: 'sordida-y-decorosa-la-cecina.html', folder: 'historietas', imageBase: 'la-cecina', excerpt: 'Una búsqueda de comida termina en un malentendido. Una conversación de Sórdida (y) Decorosa.' },
+    {"title":"Cábala","author":"A.C. Elysia","kind":"Historieta","href":"sordida-y-decorosa-cabala.html","folder":"historietas","imageBase":"cabala","excerpt":"Sórdida y Decorosa preparan sus cábalas para recibir el Año Nuevo. Una conversación de las socias en el crimen."}
   ])
 };
 const selected = editorial.select(data);

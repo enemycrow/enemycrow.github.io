@@ -79,12 +79,29 @@ async function main() {
       assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Sórdida (y) Decorosa');
       assert.ok(await page.getByRole('heading',{name:'Viaje a la playa',exact:true}).isVisible());
       assert.ok(await page.getByRole('heading',{name:'La cecina',exact:true}).isVisible());
+      const cabala=page.getByRole('heading',{name:'Cábala',exact:true});
+      assert.ok(await cabala.isVisible());
+      await cabala.click();
+      await page.waitForURL(origin+'/sordida-y-decorosa-cabala.html');
+      assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Cábala');
+      const strip=page.locator('#comic-strip');
+      await strip.locator('img').evaluate(img=>img.decode());
+      assert.ok(await strip.locator('img').evaluate(img=>img.naturalWidth===2163&&img.naturalHeight===727));
+      assert.equal(await page.getByRole('link',{name:'abrir la imagen completa y ampliarla'}).getAttribute('href'),'assets/images/historietas/cabala.webp');
+      if(viewport.width===390) assert.ok(await strip.evaluate(el=>el.scrollWidth>el.clientWidth));
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.getByText('Leer la transcripción',{exact:true}).click();
+      assert.ok(await page.getByText('Decorosa piensa: ¡Pero si no hizo ninguna cábala!',{exact:true}).isVisible());
+      await page.getByRole('link',{name:'← La cecina'}).click();
+      await page.waitForURL(origin+'/sordida-y-decorosa-la-cecina.html');
+      assert.equal(await page.getByRole('link',{name:'Cábala →'}).getAttribute('href'),'sordida-y-decorosa-cabala.html');
       await context.close();
-      console.log('PASS Obras '+viewport.width+'px: author filters, full-bleed artwork, shared modals, keyboard close, exact cover, excerpt and both comic links.');
+      console.log('PASS Obras '+viewport.width+'px: author filters, full-bleed artwork, shared modals, keyboard close, exact cover, excerpt and all three comic links including Cábala.');
     }
     const sitemap=await fs.readFile(path.join(root,'sitemap.xml'),'utf8');
     assert.ok(sitemap.includes('https://plumafarollama.com/cuando-empenoso-se-hizo-libelula.html'));
-    console.log('PASS new work in generated sitemap.');
+    assert.ok(sitemap.includes('https://plumafarollama.com/sordida-y-decorosa-cabala.html'));
+    console.log('PASS new work and Cábala in generated sitemap.');
   } finally { await browser.close(); }
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});
