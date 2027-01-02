@@ -1,44 +1,54 @@
-/* Obras incorporadas al inicio de 2027. El arte completo se conserva en las tarjetas. */
+/* Las imágenes de catálogo llenan la tarjeta, como en las obras existentes. */
 .empenoso-img, .sordida-decorosa-img {
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
+  background-repeat: no-repeat; background-position: center; background-size: cover;
 }
-.empenoso-img { background-color: #efe6d6; background-image: url('../assets/images/responsive/oeuvres/empenoso-libelula-400.webp'); }
-.sordida-decorosa-img { background-color: #eae7e3; background-image: url('../assets/images/historietas/viaje-a-la-playa.webp'); }
+.empenoso-img { background-image: url('../assets/images/responsive/oeuvres/empenoso-catalogo-400.webp'); background-image: image-set(url('../assets/images/responsive/oeuvres/empenoso-catalogo-400.webp') 1x, url('../assets/images/responsive/oeuvres/empenoso-catalogo-800.webp') 2x); }
+.sordida-decorosa-img { background-image: url('../assets/images/responsive/oeuvres/sordida-decorosa-catalogo-400.webp'); background-image: image-set(url('../assets/images/responsive/oeuvres/sordida-decorosa-catalogo-400.webp') 1x, url('../assets/images/responsive/oeuvres/sordida-decorosa-catalogo-800.webp') 2x); }
 @media (min-width: 769px) {
-  .empenoso-img { background-image: url('../assets/images/responsive/oeuvres/empenoso-libelula-800.webp'); }
+ .empenoso-img { background-image: url('../assets/images/responsive/oeuvres/empenoso-catalogo-800.webp'); background-image: image-set(url('../assets/images/responsive/oeuvres/empenoso-catalogo-800.webp') 1x, url('../assets/images/responsive/oeuvres/empenoso-catalogo-1200.webp') 2x); }
+ .sordida-decorosa-img { background-image: url('../assets/images/responsive/oeuvres/sordida-decorosa-catalogo-800.webp'); background-image: image-set(url('../assets/images/responsive/oeuvres/sordida-decorosa-catalogo-800.webp') 1x, url('../assets/images/responsive/oeuvres/sordida-decorosa-catalogo-1200.webp') 2x); }
 }
+/* Fichas en la misma familia editorial que los demás modales de Obras. */
+.catalog-draco, .work-spotlight { --catalog-accent: var(--sahir-acento); --catalog-primary: var(--sahir-primario); }
+.catalog-elysia { --catalog-accent: var(--elysia-acento); --catalog-primary: var(--elysia-primario); }
+.catalog-work-modal .modal-content { min-width: 0; }
+.catalog-work-modal .catalog-work-hero { background: linear-gradient(135deg, var(--negro-profundo), var(--catalog-primary)); color: var(--blanco-brillante); }
+.catalog-work-modal .hero__title { overflow-wrap: anywhere; }
+.catalog-work-modal .close-modal { border: none; background: var(--negro-sombra); border-radius: 50%; width: 44px; height: 44px; line-height: 1; }
+.catalog-work-modal .close-modal:hover { transform: none; }
+.catalog-work-modal .modal-header-box { margin-top: 1rem; }
+.catalog-work-modal .catalog-modal-cover { width: 100%; max-width: 640px; margin: 0 auto; }
+.catalog-draco .catalog-modal-cover { max-width: 480px; }
+.catalog-work-modal .catalog-modal-body { gap: 1.25rem; }
+.catalog-work-modal .obra-entry__meta { margin-bottom: 0; }
+.catalog-work-modal .obra-entry__subtitle { color: var(--catalog-accent); font-family: var(--fuente-titulos); }
+.catalog-work-modal .obra-entry__excerpt { padding: 1rem 1.25rem; border-left: 3px solid var(--catalog-accent); background: var(--negro-profundo); font-style: italic; }
+.catalog-work-modal .obra-entry__excerpt p + p { margin-top: .6rem; }
+.catalog-modal-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem; }
+.catalog-draco .catalog-work-banner { background-image: linear-gradient(180deg,#0a0a0a15,#0a0a0a9c),url('../assets/images/responsive/oeuvres/empenoso-catalogo-800.webp'); }
+.catalog-elysia .catalog-work-banner { background-image: linear-gradient(180deg,#0a0a0a15,#0a0a0a9c),url('../assets/images/responsive/oeuvres/sordida-decorosa-catalogo-800.webp'); }
+.catalog-work-modal .modal-banner-left { background-position: 25% center; }
+.catalog-work-modal .modal-banner-right { background-position: 75% center; }
+.catalog-work-modal a:focus-visible, .catalog-work-modal button:focus-visible, .work-copy a:focus-visible, .work-back a:focus-visible { outline: 3px solid var(--catalog-accent); outline-offset: 3px; }
+/* Se conserva la ficha enlazable individual, con la paleta del catálogo. */
 .work-spotlight { padding: 2rem 1.25rem 4rem; max-width: 1160px; }
 .work-back { margin: .5rem 0 1.5rem; }
 .work-back a { text-decoration: underline; text-underline-offset: .2rem; }
-.work-paper {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  align-items: start; gap: clamp(1.4rem, 4vw, 3.5rem);
-  background: #f9f5ed; color: #352c25; border-radius: 18px;
-  padding: clamp(1.3rem, 4vw, 3rem); box-shadow: 0 12px 36px #0003;
-}
+.work-paper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: start; gap: clamp(1.4rem,4vw,3.5rem); color: var(--blanco-etereo); background: linear-gradient(135deg,var(--negro-profundo),var(--negro-sombra)); border: 1px solid var(--gris-oscuro); border-radius: 8px; padding: clamp(1.3rem,4vw,3rem); box-shadow: 0 10px 30px #0006; }
 .work-cover { margin: 0; min-width: 0; }
-.work-cover img { width: 100%; height: auto; display: block; border-radius: 12px; box-shadow: 0 8px 22px #352c2530; }
-.work-cover figcaption { text-align: center; font-size: .85rem; margin-top: .65rem; color: #66574c; }
-.work-copy { min-width: 0; }
-.work-copy h1, .work-copy h2 { color: #3f5036; line-height: 1.16; font-family: 'Cormorant Garamond', Georgia, serif; }
-.work-copy h1 { font-size: clamp(2.1rem, 4.3vw, 3.5rem); margin: .35rem 0 .75rem; overflow-wrap: anywhere; }
-.work-copy h2 { font-size: 1.8rem; margin: 1.5rem 0 .6rem; }
-.work-copy p { line-height: 1.7; margin: .55rem 0; color: #352c25; }
-.work-copy .work-eyebrow { color: #65734e; font-weight: 700; letter-spacing: .07em; font-size: .88rem; text-transform: uppercase; }
-.work-copy .work-status { color: #66574c; font-size: .88rem; }
-.work-copy blockquote { background: #e9efdc; border-left: 4px solid #809264; padding: 1rem 1.2rem; margin: .8rem 0 1.5rem; border-radius: 0 8px 8px 0; }
-.work-copy blockquote p { font-family: 'Lora', Georgia, serif; font-size: 1rem; font-style: italic; }
-.work-copy cite { display: block; text-align: right; color: #49573e; font-size: .85rem; }
-.work-copy .work-related .btn { display: inline-flex; align-items: center; gap: .5rem; background: #536446; color: #fff; white-space: normal; }
-.work-copy a:focus-visible, .work-back a:focus-visible { outline: 3px solid #c69c46; outline-offset: 3px; }
-.work-copy .work-rights { color: #66574c; font-size: .78rem; margin-top: 1.5rem; }
-@media (max-width: 800px) {
-  .work-paper { grid-template-columns: minmax(0, 1fr); }
-  .work-cover { max-width: 480px; margin-inline: auto; }
-}
-@media (max-width: 420px) {
-  .work-paper { padding: 1rem; }
-  .work-spotlight { padding: 1.1rem .75rem 2rem; }
-}
+.work-cover img { width:100%; height:auto; display:block; border-radius:8px; box-shadow:0 4px 16px #0005; }
+.work-cover figcaption, .work-copy .work-status, .work-copy .work-rights { color: var(--gris-claro); font-size:.85rem; }
+.work-cover figcaption { text-align:center; margin-top:.65rem; }
+.work-copy { min-width:0; }
+.work-copy h1 { color:var(--blanco-etereo); font-family:var(--fuente-titulos); font-size:clamp(1.8rem,4vw,3rem); line-height:1.25; margin:.35rem 0 .75rem; overflow-wrap:anywhere; }
+.work-copy h2 { color:var(--catalog-accent); font-family:var(--fuente-titulos); font-size:1.5rem; margin:1.5rem 0 .6rem; }
+.work-copy p { line-height:1.7; margin:.55rem 0; }
+.work-copy .work-eyebrow { color: var(--catalog-accent); font-weight:700; letter-spacing:.06em; font-size:.88rem; text-transform:uppercase; }
+.work-copy blockquote { background:var(--negro-profundo); border-left:3px solid var(--catalog-accent); padding:1rem 1.2rem; margin:.8rem 0 1.5rem; }
+.work-copy blockquote p { font-family:var(--fuente-cuerpo); font-style:italic; }
+.work-copy cite { display:block; text-align:right; color:var(--gris-claro); font-size:.85rem; }
+.work-copy .work-related .btn { display:inline-flex; align-items:center; gap:.5rem; background:var(--catalog-primary); color:var(--blanco-brillante); white-space:normal; }
+.work-copy .work-rights { margin-top:1.5rem; }
+@media(max-width:800px) { .work-paper { grid-template-columns:minmax(0,1fr); } .work-cover { max-width:480px; margin-inline:auto; } .catalog-work-modal .modal-wrapper { width:94%; margin:3% auto; min-height:auto; } .catalog-work-modal .obra-entry--modal {padding:1.1rem;} }
+@media(max-width:420px) { .work-paper {padding:1rem;} .work-spotlight {padding:1.1rem .75rem 2rem;} .catalog-work-modal .close-modal {top:8px;right:8px;} }
+@media(prefers-reduced-motion:reduce) { .catalog-work-modal .modal-content {animation:none;} }
