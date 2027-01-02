@@ -11,6 +11,11 @@ async function open(context, route) {
   await page.goto(origin+route,{waitUntil:'domcontentloaded'});
   return page;
 }
+async function assertLicense(scope, expected) {
+  const copyright=scope.locator('.obra-copyright');
+  assert.match(await copyright.innerText(),expected);
+  assert.equal(await copyright.getByRole('link',{name:'CC BY-NC-ND 4.0'}).getAttribute('href'),'https://creativecommons.org/licenses/by-nc-nd/4.0/');
+}
 async function main() {
   const browser=await chromium.launch();
   try {
@@ -39,6 +44,7 @@ async function main() {
       const empModal=page.getByRole('dialog',{name:'Cuando Empeñoso se hizo Libélula'});
       await empModal.waitFor({state:'visible'});
       assert.match(await empModal.innerText(),/Tendemos a valorarnos por lo que hacemos/);
+      await assertLicense(empModal,/© 2026 Draco Sahir/);
       assert.equal(await empModal.locator('.obra-entry__cover img').getAttribute('alt'),'Portada oficial de Cuando Empeñoso se hizo Libélula');
       await empModal.locator('.obra-entry__cover img').evaluate(async img=>{await img.decode();});
       assert.ok(await empModal.locator('.obra-entry__cover img').evaluate(img=>img.naturalWidth>0));
@@ -51,6 +57,7 @@ async function main() {
       await page.waitForURL(origin+'/cuando-empenoso-se-hizo-libelula.html');
       assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Cuando Empeñoso se hizo Libélula');
       assert.match(await page.locator('.work-copy').innerText(),/Manuscrito terminado en 2026/);
+      await assertLicense(page.locator('.work-copy'),/© 2026 Draco Sahir/);
       assert.match(await page.locator('.work-copy').innerText(),/Tendemos a valorarnos por lo que hacemos, pero habrá un minuto en que te mirarán simplemente por lo que has sido\./);
       assert.match(await page.locator('blockquote').innerText(),/Valora el regalo de vivir\./);
       await page.locator('.work-cover img').evaluate(async img=>{await img.decode();});
@@ -69,6 +76,7 @@ async function main() {
       const comicModal=page.getByRole('dialog',{name:'Sórdida (y) Decorosa'});
       await comicModal.waitFor({state:'visible'});
       assert.match(await comicModal.innerText(),/nuestras socias en el crimen/);
+      await assertLicense(comicModal,/© 2026–2027 A\.C\. Elysia/);
       await comicModal.locator('.obra-entry__cover img').evaluate(async img=>{await img.decode();});
       await comicModal.getByRole('button',{name:'Cerrar ficha'}).click();
       assert.ok(!(await comicModal.isVisible()));
@@ -76,6 +84,7 @@ async function main() {
       await comicModal.getByRole('link',{name:'Leer las historietas'}).click();
       await page.waitForURL(origin+'/sordida-y-decorosa.html');
       assert.match(await page.locator('#comics-reader').innerText(),/abuso premeditado/);
+      await assertLicense(page.locator('#comics-reader'),/© 2026–2027 A\.C\. Elysia/);
       assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Sórdida (y) Decorosa');
       assert.ok(await page.getByRole('heading',{name:'Viaje a la playa',exact:true}).isVisible());
       assert.ok(await page.getByRole('heading',{name:'La cecina',exact:true}).isVisible());
@@ -84,6 +93,7 @@ async function main() {
       await cabala.click();
       await page.waitForURL(origin+'/sordida-y-decorosa-cabala.html');
       assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Cábala');
+      await assertLicense(page.locator('#comics-reader'),/© 2026–2027 A\.C\. Elysia/);
       const strip=page.locator('#comic-strip');
       await strip.locator('img').evaluate(img=>img.decode());
       assert.ok(await strip.locator('img').evaluate(img=>img.naturalWidth===2163&&img.naturalHeight===727));
@@ -95,6 +105,11 @@ async function main() {
       await page.getByRole('link',{name:'← La cecina'}).click();
       await page.waitForURL(origin+'/sordida-y-decorosa-la-cecina.html');
       assert.equal(await page.getByRole('link',{name:'Cábala →'}).getAttribute('href'),'sordida-y-decorosa-cabala.html');
+      await assertLicense(page.locator('#comics-reader'),/© 2026–2027 A\.C\. Elysia/);
+      await page.goto(origin+'/sordida-y-decorosa-viaje-a-la-playa.html');
+      await assertLicense(page.locator('#comics-reader'),/© 2026–2027 A\.C\. Elysia/);
+      await page.goto(origin+'/books.html');
+      assert.match(await page.locator('#historietas .license').innerText(),/© 2026–2027 A\.C\. Elysia/);
       await context.close();
       console.log('PASS Obras '+viewport.width+'px: author filters, full-bleed artwork, shared modals, keyboard close, exact cover, excerpt and all three comic links including Cábala.');
     }
