@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
+  "name": "la-pluma-el-faro-y-la-llama",
+  "title": "La Pluma, el Faro y la Llama",
+  "description": "Servidor MCP de solo lectura para consultar obras y entradas del diario de La Pluma, el Faro y la Llama. No entrega el texto completo de los libros.",
+  "version": "1.0.0",
+  "endpoint": "https://plumafarollama.com/mcp.php",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://plumafarollama.com/mcp.php"
+  },
+  "capabilities": {
+    "tools": {}
+  },
+  "tools": [
+    { "name": "buscar_obras", "description": "Busca obras por título, autor o palabra clave.", "readOnly": true },
+    { "name": "listar_entradas_diario", "description": "Lista las entradas publicadas del diario, de la más reciente a la más antigua.", "readOnly": true },
+    { "name": "leer_entrada_diario", "description": "Devuelve el fragmento de una entrada del diario y su enlace.", "readOnly": true }
+  ],
+  "documentation": "https://plumafarollama.com/llms.txt"
+}

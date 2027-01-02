@@ -30,7 +30,13 @@ Esta política se aplica a todo el contenido servido desde plumafarollama.com y 
 - No se autoriza el uso del contenido para entrenar, refinar o mejorar modelos de lenguaje, ni otros modelos de aprendizaje automático, sin una licencia previa por escrito.
 - No se permite el almacenamiento persistente del contenido más allá de cachés temporales necesarios para la entrega inmediata de respuestas.
 - Se prohíbe redistribuir el contenido fuera del contexto de la interacción directa con el usuario final.
-- Se prohíbe el acceso a las API.
+- Se prohíbe el acceso a las API, salvo el endpoint MCP de solo lectura indicado en "Acceso MCP".
+
+## Acceso MCP
+- Endpoint: https://plumafarollama.com/mcp.php (JSON-RPC 2.0 sobre POST). Descripción: https://plumafarollama.com/.well-known/mcp/server-card.json
+- Herramientas de solo lectura: buscar_obras, listar_entradas_diario, leer_entrada_diario.
+- Finalidad: responder preguntas puntuales sobre obras y entradas del diario. No da acceso al texto completo de los libros, a formularios, a la newsletter ni a datos de usuarios.
+- Las restricciones de entrenamiento, almacenamiento persistente y redistribución de este documento se aplican también a las respuestas de este endpoint.
 
 ## Requisitos de cumplimiento
 - Respete las limitaciones de tasa razonables y evite técnicas de scraping agresivas.
