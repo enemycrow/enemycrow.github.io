@@ -22,7 +22,7 @@ const toTrustedHTML = (html) => {
 const _supportsImageSet = CSS.supports('background-image', 'image-set(url("x") 1x)');
 const FEATURED_META = {
   'cuando-empenoso-se-hizo-libelula': { format: 'Cuento ilustrado', timeline: '2026 · Manuscrito terminado' },
-  'sordida-y-decorosa': { format: 'Historieta de humor', timeline: 'Disponible en línea', ctaLabel: 'Leer historietas' },
+  'sordida-y-decorosa': { format: 'Historieta de humor', timeline: 'Disponible en línea', ctaLabel: 'Conocer' },
   'faro-de-elysia': {
     format: 'Experiencia interactiva',
     timeline: '2024',
@@ -276,6 +276,13 @@ function setupFilters() {
 
 function setupModals() {
   const modalLinks = document.querySelectorAll('.open-modal');
+  const catalogOpeners = new WeakMap();
+  const closeModal = (modal) => {
+    modal.style.display = 'none';
+    document.body.style.overflow = 'auto';
+    const opener = catalogOpeners.get(modal);
+    if (opener) { opener.focus({ preventScroll: true }); catalogOpeners.delete(modal); }
+  };
   if (!modalLinks.length) return;
 
   modalLinks.forEach(link => {
@@ -287,7 +294,7 @@ function setupModals() {
       const modal = document.getElementById(modalId);
       if (!modal) return;
 
-      const banners = modal.querySelectorAll('.modal-banner');
+      const banners = modal.querySelectorAll('.modal-banner:not([data-static-background])');
       const baseName = modalId.replace('-modal', '');
       const isPortrait = window.matchMedia('(orientation: portrait)').matches;
       const smallPortrait = isPortrait && window.matchMedia('(max-width: 600px)').matches;
@@ -323,6 +330,10 @@ function setupModals() {
 
       modal.style.display = 'block';
       document.body.style.overflow = 'hidden';
+      if (modal.classList.contains('catalog-work-modal')) {
+        catalogOpeners.set(modal, this);
+        modal.querySelector('.close-modal')?.focus({ preventScroll: true });
+      }
     });
   });
 
@@ -331,8 +342,7 @@ function setupModals() {
     button.addEventListener('click', function() {
       const modal = this.closest('.modal');
       if (!modal) return;
-      modal.style.display = 'none';
-      document.body.style.overflow = 'auto';
+      closeModal(modal);
     });
   });
 
@@ -340,18 +350,22 @@ function setupModals() {
   modals.forEach(modal => {
     modal.addEventListener('click', function(event) {
       if (event.target === this) {
-        modal.style.display = 'none';
-        document.body.style.overflow = 'auto';
+        closeModal(modal);
       }
     });
   });
 
   document.addEventListener('keydown', function(event) {
+    const activeCatalog = Array.from(modals).find(modal => modal.classList.contains('catalog-work-modal') && modal.style.display === 'block');
+    if (event.key === 'Tab' && activeCatalog) {
+      const items = Array.from(activeCatalog.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]')).filter(el => el.getClientRects().length);
+      if (items.length && event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1).focus(); }
+      else if (items.length && !event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0].focus(); }
+      return;
+    }
     if (event.key !== 'Escape') return;
     modals.forEach(modal => {
-      if (modal.style.display === 'block') {
-        modal.style.display = 'none';
-      }
+      if (modal.style.display === 'block') closeModal(modal);
     });
     document.body.style.overflow = 'auto';
   });
