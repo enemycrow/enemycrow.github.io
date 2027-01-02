@@ -14,6 +14,9 @@ const MCP_SERVER_NAME = 'la-pluma-el-faro-y-la-llama';
 const MCP_SERVER_VERSION = '1.0.0';
 const MCP_MAX_QUERY_LENGTH = 120;
 const MCP_MAX_LIMIT = 20;
+const MCP_RATE_WINDOW_SECONDS = 60;
+const MCP_RATE_MAX_PER_IP = 30;      // peticiones por IP y ventana
+const MCP_RATE_MAX_GLOBAL = 600;     // peticiones totales por ventana, para proteger el hosting
 
 header('Content-Type: application/json; charset=UTF-8');
 header('X-Robots-Tag: noindex');
@@ -25,6 +28,8 @@ if ($method !== 'POST') {
     echo json_encode(['error' => 'Use POST con JSON-RPC 2.0']);
     exit;
 }
+
+mcp_rate_limit();
 
 $raw = file_get_contents('php://input', false, null, 0, 65536);
 $req = json_decode((string)$raw, true);
@@ -77,6 +82,57 @@ switch ($req['method']) {
 
     default:
         mcp_error($id, -32601, 'Método no soportado: ' . $req['method']);
+}
+
+/**
+ * Límite de tasa simple basado en archivos temporales.
+ * Guarda marcas de tiempo por IP (hasheada, no se guarda la IP en claro)
+ * y un contador global. Responde 429 si se excede cualquiera de los dos.
+ */
+function mcp_rate_limit(): void {
+    $dir = sys_get_temp_dir() . '/plumafarollama-mcp-ratelimit';
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+        return; // si no se puede escribir, no bloqueamos el servicio
+    }
+
+    $now = time();
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'desconocida');
+    $ipFile = $dir . '/ip_' . hash('sha256', $ip) . '.json';
+    $globalFile = $dir . '/global.json';
+
+    $fh = @fopen($dir . '/lock', 'c');
+    if ($fh === false) {
+        return;
+    }
+    flock($fh, LOCK_EX);
+
+    $global = mcp_read_window($globalFile, $now);
+    $perIp = mcp_read_window($ipFile, $now);
+
+    if (count($global) >= MCP_RATE_MAX_GLOBAL || count($perIp) >= MCP_RATE_MAX_PER_IP) {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+        header('Retry-After: ' . MCP_RATE_WINDOW_SECONDS);
+        http_response_code(429);
+        echo json_encode(['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => -32029, 'message' => 'Demasiadas solicitudes. Intenta de nuevo en un minuto.']]);
+        exit;
+    }
+
+    $global[] = $now;
+    $perIp[] = $now;
+    file_put_contents($globalFile, json_encode($global));
+    file_put_contents($ipFile, json_encode($perIp));
+
+    flock($fh, LOCK_UN);
+    fclose($fh);
+}
+
+function mcp_read_window(string $file, int $now): array {
+    $data = is_file($file) ? json_decode((string)@file_get_contents($file), true) : [];
+    if (!is_array($data)) {
+        return [];
+    }
+    return array_values(array_filter($data, fn($t) => is_int($t) && $t > $now - MCP_RATE_WINDOW_SECONDS));
 }
 
 function mcp_result($id, $result): void {

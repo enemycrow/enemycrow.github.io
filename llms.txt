@@ -36,6 +36,7 @@ Esta política se aplica a todo el contenido servido desde plumafarollama.com y 
 - Endpoint: https://plumafarollama.com/mcp.php (JSON-RPC 2.0 sobre POST). Descripción: https://plumafarollama.com/.well-known/mcp/server-card.json
 - Herramientas de solo lectura: buscar_obras, listar_entradas_diario, leer_entrada_diario.
 - Finalidad: responder preguntas puntuales sobre obras y entradas del diario. No da acceso al texto completo de los libros, a formularios, a la newsletter ni a datos de usuarios.
+- Límite de tasa: 30 solicitudes por minuto por IP y 600 en total por minuto. Al exceder el límite, el endpoint responde 429 con la cabecera Retry-After.
 - Las restricciones de entrenamiento, almacenamiento persistente y redistribución de este documento se aplican también a las respuestas de este endpoint.
 
 ## Requisitos de cumplimiento
