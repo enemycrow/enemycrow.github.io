@@ -1,0 +1,44 @@
+/* Obras incorporadas al inicio de 2027. El arte completo se conserva en las tarjetas. */
+.empenoso-img, .sordida-decorosa-img {
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+.empenoso-img { background-color: #efe6d6; background-image: url('../assets/images/responsive/oeuvres/empenoso-libelula-400.webp'); }
+.sordida-decorosa-img { background-color: #eae7e3; background-image: url('../assets/images/historietas/viaje-a-la-playa.webp'); }
+@media (min-width: 769px) {
+  .empenoso-img { background-image: url('../assets/images/responsive/oeuvres/empenoso-libelula-800.webp'); }
+}
+.work-spotlight { padding: 2rem 1.25rem 4rem; max-width: 1160px; }
+.work-back { margin: .5rem 0 1.5rem; }
+.work-back a { text-decoration: underline; text-underline-offset: .2rem; }
+.work-paper {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: start; gap: clamp(1.4rem, 4vw, 3.5rem);
+  background: #f9f5ed; color: #352c25; border-radius: 18px;
+  padding: clamp(1.3rem, 4vw, 3rem); box-shadow: 0 12px 36px #0003;
+}
+.work-cover { margin: 0; min-width: 0; }
+.work-cover img { width: 100%; height: auto; display: block; border-radius: 12px; box-shadow: 0 8px 22px #352c2530; }
+.work-cover figcaption { text-align: center; font-size: .85rem; margin-top: .65rem; color: #66574c; }
+.work-copy { min-width: 0; }
+.work-copy h1, .work-copy h2 { color: #3f5036; line-height: 1.16; font-family: 'Cormorant Garamond', Georgia, serif; }
+.work-copy h1 { font-size: clamp(2.1rem, 4.3vw, 3.5rem); margin: .35rem 0 .75rem; overflow-wrap: anywhere; }
+.work-copy h2 { font-size: 1.8rem; margin: 1.5rem 0 .6rem; }
+.work-copy p { line-height: 1.7; margin: .55rem 0; color: #352c25; }
+.work-copy .work-eyebrow { color: #65734e; font-weight: 700; letter-spacing: .07em; font-size: .88rem; text-transform: uppercase; }
+.work-copy .work-status { color: #66574c; font-size: .88rem; }
+.work-copy blockquote { background: #e9efdc; border-left: 4px solid #809264; padding: 1rem 1.2rem; margin: .8rem 0 1.5rem; border-radius: 0 8px 8px 0; }
+.work-copy blockquote p { font-family: 'Lora', Georgia, serif; font-size: 1rem; font-style: italic; }
+.work-copy cite { display: block; text-align: right; color: #49573e; font-size: .85rem; }
+.work-copy .work-related .btn { display: inline-flex; align-items: center; gap: .5rem; background: #536446; color: #fff; white-space: normal; }
+.work-copy a:focus-visible, .work-back a:focus-visible { outline: 3px solid #c69c46; outline-offset: 3px; }
+.work-copy .work-rights { color: #66574c; font-size: .78rem; margin-top: 1.5rem; }
+@media (max-width: 800px) {
+  .work-paper { grid-template-columns: minmax(0, 1fr); }
+  .work-cover { max-width: 480px; margin-inline: auto; }
+}
+@media (max-width: 420px) {
+  .work-paper { padding: 1rem; }
+  .work-spotlight { padding: 1.1rem .75rem 2rem; }
+}
