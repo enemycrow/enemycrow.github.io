@@ -1,0 +1,66 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname,'..');
+const origin = 'https://obra-fixture.test';
+const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.xml':'application/xml'};
+async function open(context, route) {
+  const page=await context.newPage();
+  await page.goto(origin+route,{waitUntil:'domcontentloaded'});
+  return page;
+}
+async function main() {
+  const browser=await chromium.launch();
+  try {
+    for (const viewport of [{width:1280,height:900},{width:390,height:700}]) {
+      const context=await browser.newContext({viewport,serviceWorkers:'block'});
+      await context.route('**/*',async route=>{
+        const url=new URL(route.request().url());
+        if(url.origin!==origin)return route.abort();
+        const file=path.resolve(root,'.'+decodeURIComponent(url.pathname));
+        if(!file.startsWith(root+path.sep))return route.abort();
+        try { await route.fulfill({body:await fs.readFile(file),contentType:mime[path.extname(file)]||'application/octet-stream'}); }
+        catch { await route.fulfill({status:404,body:'Not found'}); }
+      });
+      const page=await open(context,'/portfolio.html');
+      const catalog=page.locator('.portfolio-grid--catalog');
+      const emp=catalog.locator('.portfolio-item--catalog').filter({has:page.getByRole('heading',{name:'Cuando Empeñoso se hizo Libélula',exact:true})});
+      const comic=catalog.locator('.portfolio-item--catalog').filter({has:page.getByRole('heading',{name:'Sórdida (y) Decorosa',exact:true})});
+      assert.equal(await emp.count(),1);
+      assert.equal(await comic.count(),1);
+      await page.locator('.filter-btn[data-filter="sahir"]').click();
+      assert.ok(await emp.isVisible());
+      assert.ok(!(await comic.isVisible()));
+      assert.match(await emp.locator('.portfolio-item__image').evaluate(el=>getComputedStyle(el).backgroundImage),/empenoso-libelula/);
+      await emp.getByRole('link',{name:'Conocer la obra'}).click();
+      await page.waitForURL(origin+'/cuando-empenoso-se-hizo-libelula.html');
+      assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Cuando Empeñoso se hizo Libélula');
+      assert.match(await page.locator('.work-copy').innerText(),/Manuscrito terminado en 2026/);
+      assert.match(await page.locator('.work-copy').innerText(),/Tendemos a valorarnos por lo que hacemos, pero habrá un minuto en que te mirarán simplemente por lo que has sido\./);
+      assert.match(await page.locator('blockquote').innerText(),/Valora el regalo de vivir\./);
+      await page.locator('.work-cover img').evaluate(async img=>{await img.decode();});
+      assert.ok(await page.locator('.work-cover img').evaluate(img=>img.naturalWidth>0&&img.naturalHeight>0));
+      assert.equal(await page.getByRole('link',{name:'Leer la reflexión del autor'}).getAttribute('href'),'blog/una-transcendencia-que-perdona.html');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.getByRole('link',{name:'Volver a Obras'}).click();
+      await page.waitForURL(origin+'/portfolio.html');
+      await page.locator('.filter-btn[data-filter="elysia"]').click();
+      assert.ok(await comic.isVisible());
+      assert.ok(!(await emp.isVisible()));
+      assert.match(await comic.locator('.portfolio-item__image').evaluate(el=>getComputedStyle(el).backgroundImage),/viaje-a-la-playa\.webp/);
+      await comic.getByRole('link',{name:'Leer las historietas'}).click();
+      await page.waitForURL(origin+'/sordida-y-decorosa.html');
+      assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Sórdida (y) Decorosa');
+      assert.ok(await page.getByRole('heading',{name:'Viaje a la playa',exact:true}).isVisible());
+      assert.ok(await page.getByRole('heading',{name:'La cecina',exact:true}).isVisible());
+      await context.close();
+      console.log('PASS Obras '+viewport.width+'px: author filters, exact cover, excerpt, detail link and both comic links.');
+    }
+    const sitemap=await fs.readFile(path.join(root,'sitemap.xml'),'utf8');
+    assert.ok(sitemap.includes('https://plumafarollama.com/cuando-empenoso-se-hizo-libelula.html'));
+    console.log('PASS new work in generated sitemap.');
+  } finally { await browser.close(); }
+}
+main().catch(err=>{console.error(err);process.exitCode=1;});

@@ -21,6 +21,8 @@ const toTrustedHTML = (html) => {
 // Evaluar CSS.supports() una sola vez — no cambia entre aperturas de modal
 const _supportsImageSet = CSS.supports('background-image', 'image-set(url("x") 1x)');
 const FEATURED_META = {
+  'cuando-empenoso-se-hizo-libelula': { format: 'Cuento ilustrado', timeline: '2026 · Manuscrito terminado' },
+  'sordida-y-decorosa': { format: 'Historieta de humor', timeline: 'Disponible en línea', ctaLabel: 'Leer historietas' },
   'faro-de-elysia': {
     format: 'Experiencia interactiva',
     timeline: '2024',
